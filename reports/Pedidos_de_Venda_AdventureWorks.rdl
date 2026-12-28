@@ -1,0 +1,1572 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Report MustUnderstand="df" xmlns="http://schemas.microsoft.com/sqlserver/reporting/2016/01/reportdefinition" xmlns:rd="http://schemas.microsoft.com/SQLServer/reporting/reportdesigner" xmlns:df="http://schemas.microsoft.com/sqlserver/reporting/2016/01/reportdefinition/defaultfontfamily">
+  <df:DefaultFontFamily>Segoe UI</df:DefaultFontFamily>
+  <AutoRefresh>0</AutoRefresh>
+  <DataSources>
+    <DataSource Name="AdventureWorks">
+      <ConnectionProperties>
+        <DataProvider>SQL</DataProvider>
+        <ConnectString>Data Source=localhost;Initial Catalog=AdventureWorks</ConnectString>
+        <IntegratedSecurity>true</IntegratedSecurity>
+      </ConnectionProperties>
+      <rd:SecurityType>Integrated</rd:SecurityType>
+      <rd:DataSourceID>c517ebca-5913-4b98-aa33-dbc8822805d6</rd:DataSourceID>
+    </DataSource>
+  </DataSources>
+  <DataSets>
+    <DataSet Name="Pedidos">
+      <Query>
+        <DataSourceName>AdventureWorks</DataSourceName>
+        <QueryParameters>
+          <QueryParameter Name="@Grupo">
+            <Value>=Parameters!Grupo.Value</Value>
+          </QueryParameter>
+          <QueryParameter Name="@DataInicial">
+            <Value>=Parameters!DataInicial.Value</Value>
+          </QueryParameter>
+          <QueryParameter Name="@DataFinal">
+            <Value>=Parameters!DataFinal.Value</Value>
+          </QueryParameter>
+        </QueryParameters>
+        <CommandText>-- Consulta evoluida: Pedidos de Venda por Grupo, Regiao, Data, Produto, Quantidade, Imposto, Frete e Valor
+-- Rateio proporcional de Imposto, Frete e TotalDue pelo LineTotal/SubTotal evita duplicacao (fan-out) nos totais
+SELECT
+    T.[Group]                                                                           AS Grupo,
+    T.Name                                                                              AS Regiao,
+    YEAR(SOH.OrderDate)                                                                 AS Ano,
+    MONTH(SOH.OrderDate)                                                                AS Mes,
+    SOH.OrderDate                                                                       AS Data_Pedido,
+    SOH.SalesOrderID                                                                    AS Cod_Pedido,
+    P.Name                                                                              AS Produto,
+    SOD.OrderQty                                                                        AS Quantidade_Produtos,
+    CAST(SOD.LineTotal AS DECIMAL(18,4))                                                AS Valor_Produto,
+    CAST(SOH.TaxAmt   * (SOD.LineTotal / NULLIF(SOH.SubTotal, 0)) AS DECIMAL(18,4))     AS Valor_Imposto,
+    CAST(SOH.Freight  * (SOD.LineTotal / NULLIF(SOH.SubTotal, 0)) AS DECIMAL(18,4))     AS Valor_Frete,
+    CAST(SOH.TotalDue * (SOD.LineTotal / NULLIF(SOH.SubTotal, 0)) AS DECIMAL(18,4))     AS Valor
+FROM Sales.SalesOrderHeader AS SOH
+JOIN Sales.SalesTerritory   AS T   ON SOH.TerritoryID  = T.TerritoryID
+JOIN Sales.SalesOrderDetail AS SOD ON SOH.SalesOrderID = SOD.SalesOrderID
+JOIN Production.Product     AS P   ON SOD.ProductID    = P.ProductID
+WHERE 1 = 1
+  AND T.[Group] IN (@Grupo)
+  AND SOH.OrderDate &gt;= @DataInicial
+  AND SOH.OrderDate &lt;= @DataFinal
+ORDER BY SOH.OrderDate DESC, SOH.SalesOrderID DESC, P.Name ASC;</CommandText>
+      </Query>
+      <Fields>
+        <Field Name="Grupo"><DataField>Grupo</DataField><rd:TypeName>System.String</rd:TypeName></Field>
+        <Field Name="Regiao"><DataField>Regiao</DataField><rd:TypeName>System.String</rd:TypeName></Field>
+        <Field Name="Ano"><DataField>Ano</DataField><rd:TypeName>System.Int32</rd:TypeName></Field>
+        <Field Name="Mes"><DataField>Mes</DataField><rd:TypeName>System.Int32</rd:TypeName></Field>
+        <Field Name="Data_Pedido"><DataField>Data_Pedido</DataField><rd:TypeName>System.DateTime</rd:TypeName></Field>
+        <Field Name="Cod_Pedido"><DataField>Cod_Pedido</DataField><rd:TypeName>System.Int32</rd:TypeName></Field>
+        <Field Name="Produto"><DataField>Produto</DataField><rd:TypeName>System.String</rd:TypeName></Field>
+        <Field Name="Quantidade_Produtos"><DataField>Quantidade_Produtos</DataField><rd:TypeName>System.Int16</rd:TypeName></Field>
+        <Field Name="Valor_Produto"><DataField>Valor_Produto</DataField><rd:TypeName>System.Decimal</rd:TypeName></Field>
+        <Field Name="Valor_Imposto"><DataField>Valor_Imposto</DataField><rd:TypeName>System.Decimal</rd:TypeName></Field>
+        <Field Name="Valor_Frete"><DataField>Valor_Frete</DataField><rd:TypeName>System.Decimal</rd:TypeName></Field>
+        <Field Name="Valor"><DataField>Valor</DataField><rd:TypeName>System.Decimal</rd:TypeName></Field>
+      </Fields>
+    </DataSet>
+    <DataSet Name="Grupo">
+      <Query>
+        <DataSourceName>AdventureWorks</DataSourceName>
+        <CommandText>-- Consulta para listar todos os grupos disponiveis
+SELECT DISTINCT T.[Group] AS Grupo
+FROM Sales.SalesOrderHeader AS SOH
+JOIN Sales.SalesTerritory AS T
+  ON SOH.TerritoryID = T.TerritoryID
+ORDER BY T.[Group];</CommandText>
+      </Query>
+      <Fields>
+        <Field Name="Grupo"><DataField>Grupo</DataField><rd:TypeName>System.String</rd:TypeName></Field>
+      </Fields>
+    </DataSet>
+    <DataSet Name="Datas">
+      <Query>
+        <DataSourceName>AdventureWorks</DataSourceName>
+        <CommandText>-- Dataset dedicado aos filtros de Data Inicial e Data Final
+SELECT
+    MIN(OrderDate)                        AS Data_Minima,
+    MAX(OrderDate)                        AS Data_Maxima,
+    DATEADD(DAY, -30, MAX(OrderDate))     AS Data_Padrao_Inicial
+FROM Sales.SalesOrderHeader;</CommandText>
+      </Query>
+      <Fields>
+        <Field Name="Data_Minima"><DataField>Data_Minima</DataField><rd:TypeName>System.DateTime</rd:TypeName></Field>
+        <Field Name="Data_Maxima"><DataField>Data_Maxima</DataField><rd:TypeName>System.DateTime</rd:TypeName></Field>
+        <Field Name="Data_Padrao_Inicial"><DataField>Data_Padrao_Inicial</DataField><rd:TypeName>System.DateTime</rd:TypeName></Field>
+      </Fields>
+    </DataSet>
+    <DataSet Name="Subtitulo">
+      <Query>
+        <DataSourceName>AdventureWorks</DataSourceName>
+        <QueryParameters>
+          <QueryParameter Name="@Grupo">
+            <Value>=Parameters!Grupo.Value</Value>
+          </QueryParameter>
+          <QueryParameter Name="@DataInicial">
+            <Value>=Parameters!DataInicial.Value</Value>
+          </QueryParameter>
+          <QueryParameter Name="@DataFinal">
+            <Value>=Parameters!DataFinal.Value</Value>
+          </QueryParameter>
+        </QueryParameters>
+        <CommandText>WITH Consulta AS (
+    SELECT DISTINCT T.[Group] AS Grupo
+    FROM Sales.SalesOrderHeader AS SOH
+    JOIN Sales.SalesTerritory AS T
+      ON SOH.TerritoryID = T.TerritoryID
+)
+SELECT
+    'Análise do(s) grupo(s): ' + STRING_AGG(Grupo, '; ') WITHIN GROUP (ORDER BY Grupo)
+    + '  |  Período: ' + CONVERT(VARCHAR(10), @DataInicial, 103)
+    + ' a ' + CONVERT(VARCHAR(10), @DataFinal, 103) AS subtitulo
+FROM Consulta
+WHERE Grupo IN (@Grupo);</CommandText>
+      </Query>
+      <Fields>
+        <Field Name="subtitulo"><DataField>subtitulo</DataField><rd:TypeName>System.String</rd:TypeName></Field>
+      </Fields>
+    </DataSet>
+  </DataSets>
+  <ReportSections>
+    <ReportSection>
+      <Body>
+        <ReportItems>
+          <!-- Barra superior de acento Azul Institucional Infnet -->
+          <Rectangle Name="RectTopAccent">
+            <KeepTogether>true</KeepTogether>
+            <Top>0in</Top>
+            <Left>0in</Left>
+            <Height>0.06in</Height>
+            <Width>10.1in</Width>
+            <Style>
+              <Border><Style>None</Style></Border>
+              <BackgroundColor>#156EB7</BackgroundColor>
+            </Style>
+          </Rectangle>
+          <!-- Logo Oficial do Instituto Infnet -->
+          <Image Name="ImgLogoInfnet">
+            <Source>Embedded</Source>
+            <Value>LogoInfnet</Value>
+            <Sizing>FitProportional</Sizing>
+            <Top>0.14in</Top>
+            <Left>0in</Left>
+            <Height>0.62in</Height>
+            <Width>2.45in</Width>
+            <ZIndex>1</ZIndex>
+            <Style>
+              <Border><Style>None</Style></Border>
+            </Style>
+          </Image>
+          <!-- Titulo Principal -->
+          <Textbox Name="TxtTitulo">
+            <CanGrow>true</CanGrow>
+            <KeepTogether>true</KeepTogether>
+            <Paragraphs>
+              <Paragraph>
+                <TextRuns>
+                  <TextRun>
+                    <Value>Pedidos de Venda</Value>
+                    <Style>
+                      <FontFamily>Segoe UI</FontFamily>
+                      <FontSize>20pt</FontSize>
+                      <FontWeight>Bold</FontWeight>
+                      <Color>#213664</Color>
+                    </Style>
+                  </TextRun>
+                </TextRuns>
+                <Style>
+                  <TextAlign>Right</TextAlign>
+                </Style>
+              </Paragraph>
+            </Paragraphs>
+            <Top>0.12in</Top>
+            <Left>2.6in</Left>
+            <Height>0.38in</Height>
+            <Width>7.5in</Width>
+            <ZIndex>2</ZIndex>
+            <Style>
+              <Border><Style>None</Style></Border>
+              <PaddingLeft>2pt</PaddingLeft>
+              <PaddingRight>2pt</PaddingRight>
+              <PaddingTop>2pt</PaddingTop>
+              <PaddingBottom>2pt</PaddingBottom>
+            </Style>
+          </Textbox>
+          <!-- Subtitulo Dinamico (Grupos + Periodo) -->
+          <Textbox Name="TxtSubtitulo">
+            <CanGrow>true</CanGrow>
+            <KeepTogether>true</KeepTogether>
+            <Paragraphs>
+              <Paragraph>
+                <TextRuns>
+                  <TextRun>
+                    <Value>=First(Fields!subtitulo.Value, "Subtitulo")</Value>
+                    <Style>
+                      <FontFamily>Segoe UI</FontFamily>
+                      <FontSize>9.5pt</FontSize>
+                      <FontWeight>SemiBold</FontWeight>
+                      <Color>#5C5C61</Color>
+                    </Style>
+                  </TextRun>
+                </TextRuns>
+                <Style>
+                  <TextAlign>Right</TextAlign>
+                </Style>
+              </Paragraph>
+            </Paragraphs>
+            <Top>0.52in</Top>
+            <Left>2.6in</Left>
+            <Height>0.26in</Height>
+            <Width>7.5in</Width>
+            <ZIndex>3</ZIndex>
+            <Style>
+              <Border><Style>None</Style></Border>
+              <PaddingLeft>2pt</PaddingLeft>
+              <PaddingRight>2pt</PaddingRight>
+              <PaddingTop>2pt</PaddingTop>
+              <PaddingBottom>2pt</PaddingBottom>
+            </Style>
+          </Textbox>
+          <!-- Linha divisoria do cabecalho -->
+          <Line Name="LineHeaderDivider">
+            <Top>0.85in</Top>
+            <Left>0in</Left>
+            <Height>0in</Height>
+            <Width>10.1in</Width>
+            <ZIndex>4</ZIndex>
+            <Style>
+              <Border>
+                <Color>#156EB7</Color>
+                <Style>Solid</Style>
+                <Width>2pt</Width>
+              </Border>
+            </Style>
+          </Line>
+          <!-- Tabela Principal com 9 colunas -->
+          <Tablix Name="TablixPedidos">
+            <TablixBody>
+              <TablixColumns>
+                <TablixColumn><Width>1.05in</Width></TablixColumn>
+                <TablixColumn><Width>0.95in</Width></TablixColumn>
+                <TablixColumn><Width>0.85in</Width></TablixColumn>
+                <TablixColumn><Width>2.25in</Width></TablixColumn>
+                <TablixColumn><Width>0.90in</Width></TablixColumn>
+                <TablixColumn><Width>1.05in</Width></TablixColumn>
+                <TablixColumn><Width>1.00in</Width></TablixColumn>
+                <TablixColumn><Width>0.95in</Width></TablixColumn>
+                <TablixColumn><Width>1.10in</Width></TablixColumn>
+              </TablixColumns>
+              <TablixRows>
+                <TablixRow>
+                  <Height>0.32in</Height>
+                  <TablixCells>
+                    <TablixCell>
+                      <CellContents>
+                        <Textbox Name="HdrRegiao">
+                          <CanGrow>true</CanGrow>
+                          <KeepTogether>true</KeepTogether>
+                          <Paragraphs>
+                            <Paragraph>
+                              <TextRuns>
+                                <TextRun>
+                                  <Value>Região</Value>
+                                  <Style>
+                                    <FontFamily>Segoe UI</FontFamily>
+                                    <FontSize>9pt</FontSize>
+                                    <FontWeight>Bold</FontWeight>
+                                    <Color>#FFFFFF</Color>
+                                  </Style>
+                                </TextRun>
+                              </TextRuns>
+                              <Style>
+                                <TextAlign>Left</TextAlign>
+                              </Style>
+                            </Paragraph>
+                          </Paragraphs>
+                          <Style>
+                            <Border>
+                              <Color>#173865</Color>
+                              <Style>Solid</Style>
+                            </Border>
+                            <BackgroundColor>#213664</BackgroundColor>
+                            <VerticalAlign>Middle</VerticalAlign>
+                            <PaddingLeft>4pt</PaddingLeft>
+                            <PaddingRight>4pt</PaddingRight>
+                            <PaddingTop>4pt</PaddingTop>
+                            <PaddingBottom>4pt</PaddingBottom>
+                          </Style>
+                        </Textbox>
+                      </CellContents>
+                    </TablixCell>
+                    <TablixCell>
+                      <CellContents>
+                        <Textbox Name="HdrDataPedido">
+                          <CanGrow>true</CanGrow>
+                          <KeepTogether>true</KeepTogether>
+                          <Paragraphs>
+                            <Paragraph>
+                              <TextRuns>
+                                <TextRun>
+                                  <Value>Data Pedido</Value>
+                                  <Style>
+                                    <FontFamily>Segoe UI</FontFamily>
+                                    <FontSize>9pt</FontSize>
+                                    <FontWeight>Bold</FontWeight>
+                                    <Color>#FFFFFF</Color>
+                                  </Style>
+                                </TextRun>
+                              </TextRuns>
+                              <Style>
+                                <TextAlign>Center</TextAlign>
+                              </Style>
+                            </Paragraph>
+                          </Paragraphs>
+                          <Style>
+                            <Border>
+                              <Color>#173865</Color>
+                              <Style>Solid</Style>
+                            </Border>
+                            <BackgroundColor>#213664</BackgroundColor>
+                            <VerticalAlign>Middle</VerticalAlign>
+                            <PaddingLeft>4pt</PaddingLeft>
+                            <PaddingRight>4pt</PaddingRight>
+                            <PaddingTop>4pt</PaddingTop>
+                            <PaddingBottom>4pt</PaddingBottom>
+                          </Style>
+                        </Textbox>
+                      </CellContents>
+                    </TablixCell>
+                    <TablixCell>
+                      <CellContents>
+                        <Textbox Name="HdrCodPedido">
+                          <CanGrow>true</CanGrow>
+                          <KeepTogether>true</KeepTogether>
+                          <Paragraphs>
+                            <Paragraph>
+                              <TextRuns>
+                                <TextRun>
+                                  <Value>Cód. Pedido</Value>
+                                  <Style>
+                                    <FontFamily>Segoe UI</FontFamily>
+                                    <FontSize>9pt</FontSize>
+                                    <FontWeight>Bold</FontWeight>
+                                    <Color>#FFFFFF</Color>
+                                  </Style>
+                                </TextRun>
+                              </TextRuns>
+                              <Style>
+                                <TextAlign>Center</TextAlign>
+                              </Style>
+                            </Paragraph>
+                          </Paragraphs>
+                          <Style>
+                            <Border>
+                              <Color>#173865</Color>
+                              <Style>Solid</Style>
+                            </Border>
+                            <BackgroundColor>#213664</BackgroundColor>
+                            <VerticalAlign>Middle</VerticalAlign>
+                            <PaddingLeft>4pt</PaddingLeft>
+                            <PaddingRight>4pt</PaddingRight>
+                            <PaddingTop>4pt</PaddingTop>
+                            <PaddingBottom>4pt</PaddingBottom>
+                          </Style>
+                        </Textbox>
+                      </CellContents>
+                    </TablixCell>
+                    <TablixCell>
+                      <CellContents>
+                        <Textbox Name="HdrProduto">
+                          <CanGrow>true</CanGrow>
+                          <KeepTogether>true</KeepTogether>
+                          <Paragraphs>
+                            <Paragraph>
+                              <TextRuns>
+                                <TextRun>
+                                  <Value>Produto</Value>
+                                  <Style>
+                                    <FontFamily>Segoe UI</FontFamily>
+                                    <FontSize>9pt</FontSize>
+                                    <FontWeight>Bold</FontWeight>
+                                    <Color>#FFFFFF</Color>
+                                  </Style>
+                                </TextRun>
+                              </TextRuns>
+                              <Style>
+                                <TextAlign>Left</TextAlign>
+                              </Style>
+                            </Paragraph>
+                          </Paragraphs>
+                          <Style>
+                            <Border>
+                              <Color>#173865</Color>
+                              <Style>Solid</Style>
+                            </Border>
+                            <BackgroundColor>#213664</BackgroundColor>
+                            <VerticalAlign>Middle</VerticalAlign>
+                            <PaddingLeft>4pt</PaddingLeft>
+                            <PaddingRight>4pt</PaddingRight>
+                            <PaddingTop>4pt</PaddingTop>
+                            <PaddingBottom>4pt</PaddingBottom>
+                          </Style>
+                        </Textbox>
+                      </CellContents>
+                    </TablixCell>
+                    <TablixCell>
+                      <CellContents>
+                        <Textbox Name="HdrQtdProdutos">
+                          <CanGrow>true</CanGrow>
+                          <KeepTogether>true</KeepTogether>
+                          <Paragraphs>
+                            <Paragraph>
+                              <TextRuns>
+                                <TextRun>
+                                  <Value>Qtd. Produtos</Value>
+                                  <Style>
+                                    <FontFamily>Segoe UI</FontFamily>
+                                    <FontSize>9pt</FontSize>
+                                    <FontWeight>Bold</FontWeight>
+                                    <Color>#FFFFFF</Color>
+                                  </Style>
+                                </TextRun>
+                              </TextRuns>
+                              <Style>
+                                <TextAlign>Right</TextAlign>
+                              </Style>
+                            </Paragraph>
+                          </Paragraphs>
+                          <Style>
+                            <Border>
+                              <Color>#173865</Color>
+                              <Style>Solid</Style>
+                            </Border>
+                            <BackgroundColor>#213664</BackgroundColor>
+                            <VerticalAlign>Middle</VerticalAlign>
+                            <PaddingLeft>4pt</PaddingLeft>
+                            <PaddingRight>4pt</PaddingRight>
+                            <PaddingTop>4pt</PaddingTop>
+                            <PaddingBottom>4pt</PaddingBottom>
+                          </Style>
+                        </Textbox>
+                      </CellContents>
+                    </TablixCell>
+                    <TablixCell>
+                      <CellContents>
+                        <Textbox Name="HdrValorProd">
+                          <CanGrow>true</CanGrow>
+                          <KeepTogether>true</KeepTogether>
+                          <Paragraphs>
+                            <Paragraph>
+                              <TextRuns>
+                                <TextRun>
+                                  <Value>Valor por Produto</Value>
+                                  <Style>
+                                    <FontFamily>Segoe UI</FontFamily>
+                                    <FontSize>9pt</FontSize>
+                                    <FontWeight>Bold</FontWeight>
+                                    <Color>#FFFFFF</Color>
+                                  </Style>
+                                </TextRun>
+                              </TextRuns>
+                              <Style>
+                                <TextAlign>Right</TextAlign>
+                              </Style>
+                            </Paragraph>
+                          </Paragraphs>
+                          <Style>
+                            <Border>
+                              <Color>#173865</Color>
+                              <Style>Solid</Style>
+                            </Border>
+                            <BackgroundColor>#213664</BackgroundColor>
+                            <VerticalAlign>Middle</VerticalAlign>
+                            <PaddingLeft>4pt</PaddingLeft>
+                            <PaddingRight>4pt</PaddingRight>
+                            <PaddingTop>4pt</PaddingTop>
+                            <PaddingBottom>4pt</PaddingBottom>
+                          </Style>
+                        </Textbox>
+                      </CellContents>
+                    </TablixCell>
+                    <TablixCell>
+                      <CellContents>
+                        <Textbox Name="HdrValorImposto">
+                          <CanGrow>true</CanGrow>
+                          <KeepTogether>true</KeepTogether>
+                          <Paragraphs>
+                            <Paragraph>
+                              <TextRuns>
+                                <TextRun>
+                                  <Value>Valor de Imposto</Value>
+                                  <Style>
+                                    <FontFamily>Segoe UI</FontFamily>
+                                    <FontSize>9pt</FontSize>
+                                    <FontWeight>Bold</FontWeight>
+                                    <Color>#FFFFFF</Color>
+                                  </Style>
+                                </TextRun>
+                              </TextRuns>
+                              <Style>
+                                <TextAlign>Right</TextAlign>
+                              </Style>
+                            </Paragraph>
+                          </Paragraphs>
+                          <Style>
+                            <Border>
+                              <Color>#173865</Color>
+                              <Style>Solid</Style>
+                            </Border>
+                            <BackgroundColor>#213664</BackgroundColor>
+                            <VerticalAlign>Middle</VerticalAlign>
+                            <PaddingLeft>4pt</PaddingLeft>
+                            <PaddingRight>4pt</PaddingRight>
+                            <PaddingTop>4pt</PaddingTop>
+                            <PaddingBottom>4pt</PaddingBottom>
+                          </Style>
+                        </Textbox>
+                      </CellContents>
+                    </TablixCell>
+                    <TablixCell>
+                      <CellContents>
+                        <Textbox Name="HdrValorFrete">
+                          <CanGrow>true</CanGrow>
+                          <KeepTogether>true</KeepTogether>
+                          <Paragraphs>
+                            <Paragraph>
+                              <TextRuns>
+                                <TextRun>
+                                  <Value>Valor de Frete</Value>
+                                  <Style>
+                                    <FontFamily>Segoe UI</FontFamily>
+                                    <FontSize>9pt</FontSize>
+                                    <FontWeight>Bold</FontWeight>
+                                    <Color>#FFFFFF</Color>
+                                  </Style>
+                                </TextRun>
+                              </TextRuns>
+                              <Style>
+                                <TextAlign>Right</TextAlign>
+                              </Style>
+                            </Paragraph>
+                          </Paragraphs>
+                          <Style>
+                            <Border>
+                              <Color>#173865</Color>
+                              <Style>Solid</Style>
+                            </Border>
+                            <BackgroundColor>#213664</BackgroundColor>
+                            <VerticalAlign>Middle</VerticalAlign>
+                            <PaddingLeft>4pt</PaddingLeft>
+                            <PaddingRight>4pt</PaddingRight>
+                            <PaddingTop>4pt</PaddingTop>
+                            <PaddingBottom>4pt</PaddingBottom>
+                          </Style>
+                        </Textbox>
+                      </CellContents>
+                    </TablixCell>
+                    <TablixCell>
+                      <CellContents>
+                        <Textbox Name="HdrValorTotal">
+                          <CanGrow>true</CanGrow>
+                          <KeepTogether>true</KeepTogether>
+                          <Paragraphs>
+                            <Paragraph>
+                              <TextRuns>
+                                <TextRun>
+                                  <Value>Valor Total</Value>
+                                  <Style>
+                                    <FontFamily>Segoe UI</FontFamily>
+                                    <FontSize>9pt</FontSize>
+                                    <FontWeight>Bold</FontWeight>
+                                    <Color>#FFFFFF</Color>
+                                  </Style>
+                                </TextRun>
+                              </TextRuns>
+                              <Style>
+                                <TextAlign>Right</TextAlign>
+                              </Style>
+                            </Paragraph>
+                          </Paragraphs>
+                          <Style>
+                            <Border>
+                              <Color>#173865</Color>
+                              <Style>Solid</Style>
+                            </Border>
+                            <BackgroundColor>#213664</BackgroundColor>
+                            <VerticalAlign>Middle</VerticalAlign>
+                            <PaddingLeft>4pt</PaddingLeft>
+                            <PaddingRight>4pt</PaddingRight>
+                            <PaddingTop>4pt</PaddingTop>
+                            <PaddingBottom>4pt</PaddingBottom>
+                          </Style>
+                        </Textbox>
+                      </CellContents>
+                    </TablixCell>
+                  </TablixCells>
+                </TablixRow>
+                <TablixRow>
+                  <Height>0.28in</Height>
+                  <TablixCells>
+                    <TablixCell>
+                      <CellContents>
+                        <Textbox Name="TotLabel">
+                          <CanGrow>true</CanGrow>
+                          <KeepTogether>true</KeepTogether>
+                          <Paragraphs>
+                            <Paragraph>
+                              <TextRuns>
+                                <TextRun>
+                                  <Value>Total Geral:</Value>
+                                  <Style>
+                                    <FontFamily>Segoe UI</FontFamily>
+                                    <FontSize>8.5pt</FontSize>
+                                    <FontWeight>Bold</FontWeight>
+                                    <Color>#213664</Color>
+                                    
+                                  </Style>
+                                </TextRun>
+                              </TextRuns>
+                              <Style>
+                                <TextAlign>Left</TextAlign>
+                              </Style>
+                            </Paragraph>
+                          </Paragraphs>
+                          <Style>
+                            <Border>
+                              <Color>#8FA7D6</Color>
+                              <Style>Solid</Style>
+                            </Border>
+                            <BottomBorder>
+                              <Color>#156EB7</Color>
+                              <Style>Solid</Style>
+                              <Width>1.5pt</Width>
+                            </BottomBorder>
+                            <BackgroundColor>#D9E4F4</BackgroundColor>
+                            <VerticalAlign>Middle</VerticalAlign>
+                            <PaddingLeft>4pt</PaddingLeft>
+                            <PaddingRight>4pt</PaddingRight>
+                            <PaddingTop>3pt</PaddingTop>
+                            <PaddingBottom>3pt</PaddingBottom>
+                            
+                          </Style>
+                        </Textbox>
+                      </CellContents>
+                    </TablixCell>
+                    <TablixCell>
+                      <CellContents>
+                        <Textbox Name="TotBlank1">
+                          <CanGrow>true</CanGrow>
+                          <KeepTogether>true</KeepTogether>
+                          <Paragraphs>
+                            <Paragraph>
+                              <TextRuns>
+                                <TextRun>
+                                  <Value></Value>
+                                  <Style>
+                                    <FontFamily>Segoe UI</FontFamily>
+                                    <FontSize>8.5pt</FontSize>
+                                    <FontWeight>Bold</FontWeight>
+                                    <Color>#213664</Color>
+                                    
+                                  </Style>
+                                </TextRun>
+                              </TextRuns>
+                              <Style>
+                                <TextAlign>Center</TextAlign>
+                              </Style>
+                            </Paragraph>
+                          </Paragraphs>
+                          <Style>
+                            <Border>
+                              <Color>#8FA7D6</Color>
+                              <Style>Solid</Style>
+                            </Border>
+                            <BottomBorder>
+                              <Color>#156EB7</Color>
+                              <Style>Solid</Style>
+                              <Width>1.5pt</Width>
+                            </BottomBorder>
+                            <BackgroundColor>#D9E4F4</BackgroundColor>
+                            <VerticalAlign>Middle</VerticalAlign>
+                            <PaddingLeft>4pt</PaddingLeft>
+                            <PaddingRight>4pt</PaddingRight>
+                            <PaddingTop>3pt</PaddingTop>
+                            <PaddingBottom>3pt</PaddingBottom>
+                            
+                          </Style>
+                        </Textbox>
+                      </CellContents>
+                    </TablixCell>
+                    <TablixCell>
+                      <CellContents>
+                        <Textbox Name="TotBlank2">
+                          <CanGrow>true</CanGrow>
+                          <KeepTogether>true</KeepTogether>
+                          <Paragraphs>
+                            <Paragraph>
+                              <TextRuns>
+                                <TextRun>
+                                  <Value>=CountDistinct(Fields!Cod_Pedido.Value) &amp; &quot; pedidos&quot;</Value>
+                                  <Style>
+                                    <FontFamily>Segoe UI</FontFamily>
+                                    <FontSize>8.5pt</FontSize>
+                                    <FontWeight>Bold</FontWeight>
+                                    <Color>#213664</Color>
+                                    
+                                  </Style>
+                                </TextRun>
+                              </TextRuns>
+                              <Style>
+                                <TextAlign>Center</TextAlign>
+                              </Style>
+                            </Paragraph>
+                          </Paragraphs>
+                          <Style>
+                            <Border>
+                              <Color>#8FA7D6</Color>
+                              <Style>Solid</Style>
+                            </Border>
+                            <BottomBorder>
+                              <Color>#156EB7</Color>
+                              <Style>Solid</Style>
+                              <Width>1.5pt</Width>
+                            </BottomBorder>
+                            <BackgroundColor>#D9E4F4</BackgroundColor>
+                            <VerticalAlign>Middle</VerticalAlign>
+                            <PaddingLeft>4pt</PaddingLeft>
+                            <PaddingRight>4pt</PaddingRight>
+                            <PaddingTop>3pt</PaddingTop>
+                            <PaddingBottom>3pt</PaddingBottom>
+                            
+                          </Style>
+                        </Textbox>
+                      </CellContents>
+                    </TablixCell>
+                    <TablixCell>
+                      <CellContents>
+                        <Textbox Name="TotBlank3">
+                          <CanGrow>true</CanGrow>
+                          <KeepTogether>true</KeepTogether>
+                          <Paragraphs>
+                            <Paragraph>
+                              <TextRuns>
+                                <TextRun>
+                                  <Value>=CountRows() &amp; &quot; itens&quot;</Value>
+                                  <Style>
+                                    <FontFamily>Segoe UI</FontFamily>
+                                    <FontSize>8.5pt</FontSize>
+                                    <FontWeight>Bold</FontWeight>
+                                    <Color>#213664</Color>
+                                    
+                                  </Style>
+                                </TextRun>
+                              </TextRuns>
+                              <Style>
+                                <TextAlign>Left</TextAlign>
+                              </Style>
+                            </Paragraph>
+                          </Paragraphs>
+                          <Style>
+                            <Border>
+                              <Color>#8FA7D6</Color>
+                              <Style>Solid</Style>
+                            </Border>
+                            <BottomBorder>
+                              <Color>#156EB7</Color>
+                              <Style>Solid</Style>
+                              <Width>1.5pt</Width>
+                            </BottomBorder>
+                            <BackgroundColor>#D9E4F4</BackgroundColor>
+                            <VerticalAlign>Middle</VerticalAlign>
+                            <PaddingLeft>4pt</PaddingLeft>
+                            <PaddingRight>4pt</PaddingRight>
+                            <PaddingTop>3pt</PaddingTop>
+                            <PaddingBottom>3pt</PaddingBottom>
+                            
+                          </Style>
+                        </Textbox>
+                      </CellContents>
+                    </TablixCell>
+                    <TablixCell>
+                      <CellContents>
+                        <Textbox Name="TotQtdProdutos">
+                          <CanGrow>true</CanGrow>
+                          <KeepTogether>true</KeepTogether>
+                          <Paragraphs>
+                            <Paragraph>
+                              <TextRuns>
+                                <TextRun>
+                                  <Value>=Sum(Fields!Quantidade_Produtos.Value)</Value>
+                                  <Style>
+                                    <FontFamily>Segoe UI</FontFamily>
+                                    <FontSize>8.5pt</FontSize>
+                                    <FontWeight>Bold</FontWeight>
+                                    <Color>#213664</Color>
+                                    <Format>#,0</Format>
+                                  </Style>
+                                </TextRun>
+                              </TextRuns>
+                              <Style>
+                                <TextAlign>Right</TextAlign>
+                              </Style>
+                            </Paragraph>
+                          </Paragraphs>
+                          <Style>
+                            <Border>
+                              <Color>#8FA7D6</Color>
+                              <Style>Solid</Style>
+                            </Border>
+                            <BottomBorder>
+                              <Color>#156EB7</Color>
+                              <Style>Solid</Style>
+                              <Width>1.5pt</Width>
+                            </BottomBorder>
+                            <BackgroundColor>#D9E4F4</BackgroundColor>
+                            <VerticalAlign>Middle</VerticalAlign>
+                            <PaddingLeft>4pt</PaddingLeft>
+                            <PaddingRight>4pt</PaddingRight>
+                            <PaddingTop>3pt</PaddingTop>
+                            <PaddingBottom>3pt</PaddingBottom>
+                            
+                          </Style>
+                        </Textbox>
+                      </CellContents>
+                    </TablixCell>
+                    <TablixCell>
+                      <CellContents>
+                        <Textbox Name="TotValorProd">
+                          <CanGrow>true</CanGrow>
+                          <KeepTogether>true</KeepTogether>
+                          <Paragraphs>
+                            <Paragraph>
+                              <TextRuns>
+                                <TextRun>
+                                  <Value>=Sum(Fields!Valor_Produto.Value)</Value>
+                                  <Style>
+                                    <FontFamily>Segoe UI</FontFamily>
+                                    <FontSize>8.5pt</FontSize>
+                                    <FontWeight>Bold</FontWeight>
+                                    <Color>#213664</Color>
+                                    <Format>'$'#,0.00;('$'#,0.00)</Format>
+                                  </Style>
+                                </TextRun>
+                              </TextRuns>
+                              <Style>
+                                <TextAlign>Right</TextAlign>
+                              </Style>
+                            </Paragraph>
+                          </Paragraphs>
+                          <Style>
+                            <Border>
+                              <Color>#8FA7D6</Color>
+                              <Style>Solid</Style>
+                            </Border>
+                            <BottomBorder>
+                              <Color>#156EB7</Color>
+                              <Style>Solid</Style>
+                              <Width>1.5pt</Width>
+                            </BottomBorder>
+                            <BackgroundColor>#D9E4F4</BackgroundColor>
+                            <VerticalAlign>Middle</VerticalAlign>
+                            <PaddingLeft>4pt</PaddingLeft>
+                            <PaddingRight>4pt</PaddingRight>
+                            <PaddingTop>3pt</PaddingTop>
+                            <PaddingBottom>3pt</PaddingBottom>
+                            <rd:FormatSymbolCulture>en-US</rd:FormatSymbolCulture>
+                          </Style>
+                        </Textbox>
+                      </CellContents>
+                    </TablixCell>
+                    <TablixCell>
+                      <CellContents>
+                        <Textbox Name="TotValorImposto">
+                          <CanGrow>true</CanGrow>
+                          <KeepTogether>true</KeepTogether>
+                          <Paragraphs>
+                            <Paragraph>
+                              <TextRuns>
+                                <TextRun>
+                                  <Value>=Sum(Fields!Valor_Imposto.Value)</Value>
+                                  <Style>
+                                    <FontFamily>Segoe UI</FontFamily>
+                                    <FontSize>8.5pt</FontSize>
+                                    <FontWeight>Bold</FontWeight>
+                                    <Color>#213664</Color>
+                                    <Format>'$'#,0.00;('$'#,0.00)</Format>
+                                  </Style>
+                                </TextRun>
+                              </TextRuns>
+                              <Style>
+                                <TextAlign>Right</TextAlign>
+                              </Style>
+                            </Paragraph>
+                          </Paragraphs>
+                          <Style>
+                            <Border>
+                              <Color>#8FA7D6</Color>
+                              <Style>Solid</Style>
+                            </Border>
+                            <BottomBorder>
+                              <Color>#156EB7</Color>
+                              <Style>Solid</Style>
+                              <Width>1.5pt</Width>
+                            </BottomBorder>
+                            <BackgroundColor>#D9E4F4</BackgroundColor>
+                            <VerticalAlign>Middle</VerticalAlign>
+                            <PaddingLeft>4pt</PaddingLeft>
+                            <PaddingRight>4pt</PaddingRight>
+                            <PaddingTop>3pt</PaddingTop>
+                            <PaddingBottom>3pt</PaddingBottom>
+                            <rd:FormatSymbolCulture>en-US</rd:FormatSymbolCulture>
+                          </Style>
+                        </Textbox>
+                      </CellContents>
+                    </TablixCell>
+                    <TablixCell>
+                      <CellContents>
+                        <Textbox Name="TotValorFrete">
+                          <CanGrow>true</CanGrow>
+                          <KeepTogether>true</KeepTogether>
+                          <Paragraphs>
+                            <Paragraph>
+                              <TextRuns>
+                                <TextRun>
+                                  <Value>=Sum(Fields!Valor_Frete.Value)</Value>
+                                  <Style>
+                                    <FontFamily>Segoe UI</FontFamily>
+                                    <FontSize>8.5pt</FontSize>
+                                    <FontWeight>Bold</FontWeight>
+                                    <Color>#213664</Color>
+                                    <Format>'$'#,0.00;('$'#,0.00)</Format>
+                                  </Style>
+                                </TextRun>
+                              </TextRuns>
+                              <Style>
+                                <TextAlign>Right</TextAlign>
+                              </Style>
+                            </Paragraph>
+                          </Paragraphs>
+                          <Style>
+                            <Border>
+                              <Color>#8FA7D6</Color>
+                              <Style>Solid</Style>
+                            </Border>
+                            <BottomBorder>
+                              <Color>#156EB7</Color>
+                              <Style>Solid</Style>
+                              <Width>1.5pt</Width>
+                            </BottomBorder>
+                            <BackgroundColor>#D9E4F4</BackgroundColor>
+                            <VerticalAlign>Middle</VerticalAlign>
+                            <PaddingLeft>4pt</PaddingLeft>
+                            <PaddingRight>4pt</PaddingRight>
+                            <PaddingTop>3pt</PaddingTop>
+                            <PaddingBottom>3pt</PaddingBottom>
+                            <rd:FormatSymbolCulture>en-US</rd:FormatSymbolCulture>
+                          </Style>
+                        </Textbox>
+                      </CellContents>
+                    </TablixCell>
+                    <TablixCell>
+                      <CellContents>
+                        <Textbox Name="TotValorTotal">
+                          <CanGrow>true</CanGrow>
+                          <KeepTogether>true</KeepTogether>
+                          <Paragraphs>
+                            <Paragraph>
+                              <TextRuns>
+                                <TextRun>
+                                  <Value>=Sum(Fields!Valor.Value)</Value>
+                                  <Style>
+                                    <FontFamily>Segoe UI</FontFamily>
+                                    <FontSize>8.5pt</FontSize>
+                                    <FontWeight>Bold</FontWeight>
+                                    <Color>#213664</Color>
+                                    <Format>'$'#,0.00;('$'#,0.00)</Format>
+                                  </Style>
+                                </TextRun>
+                              </TextRuns>
+                              <Style>
+                                <TextAlign>Right</TextAlign>
+                              </Style>
+                            </Paragraph>
+                          </Paragraphs>
+                          <Style>
+                            <Border>
+                              <Color>#8FA7D6</Color>
+                              <Style>Solid</Style>
+                            </Border>
+                            <BottomBorder>
+                              <Color>#156EB7</Color>
+                              <Style>Solid</Style>
+                              <Width>1.5pt</Width>
+                            </BottomBorder>
+                            <BackgroundColor>#D9E4F4</BackgroundColor>
+                            <VerticalAlign>Middle</VerticalAlign>
+                            <PaddingLeft>4pt</PaddingLeft>
+                            <PaddingRight>4pt</PaddingRight>
+                            <PaddingTop>3pt</PaddingTop>
+                            <PaddingBottom>3pt</PaddingBottom>
+                            <rd:FormatSymbolCulture>en-US</rd:FormatSymbolCulture>
+                          </Style>
+                        </Textbox>
+                      </CellContents>
+                    </TablixCell>
+                  </TablixCells>
+                </TablixRow>
+                <TablixRow>
+                  <Height>0.24in</Height>
+                  <TablixCells>
+                    <TablixCell>
+                      <CellContents>
+                        <Textbox Name="Regiao">
+                          <CanGrow>true</CanGrow>
+                          <KeepTogether>true</KeepTogether>
+                          <Paragraphs>
+                            <Paragraph>
+                              <TextRuns>
+                                <TextRun>
+                                  <Value>=Fields!Regiao.Value</Value>
+                                  <Style>
+                                    <FontFamily>Segoe UI</FontFamily>
+                                    <FontSize>8.5pt</FontSize>
+                                    <Color>#202020</Color>
+                                    
+                                  </Style>
+                                </TextRun>
+                              </TextRuns>
+                              <Style>
+                                <TextAlign>Left</TextAlign>
+                              </Style>
+                            </Paragraph>
+                          </Paragraphs>
+                          <Style>
+                            <Border>
+                              <Color>#D9E2EC</Color>
+                              <Style>Solid</Style>
+                            </Border>
+                            <BackgroundColor>=IIf(RowNumber(Nothing) Mod 2 = 0, "#F4F7FC", "#FFFFFF")</BackgroundColor>
+                            <VerticalAlign>Middle</VerticalAlign>
+                            <PaddingLeft>4pt</PaddingLeft>
+                            <PaddingRight>4pt</PaddingRight>
+                            <PaddingTop>2.5pt</PaddingTop>
+                            <PaddingBottom>2.5pt</PaddingBottom>
+                            
+                          </Style>
+                        </Textbox>
+                      </CellContents>
+                    </TablixCell>
+                    <TablixCell>
+                      <CellContents>
+                        <Textbox Name="Data_Pedido">
+                          <CanGrow>true</CanGrow>
+                          <KeepTogether>true</KeepTogether>
+                          <Paragraphs>
+                            <Paragraph>
+                              <TextRuns>
+                                <TextRun>
+                                  <Value>=Fields!Data_Pedido.Value</Value>
+                                  <Style>
+                                    <FontFamily>Segoe UI</FontFamily>
+                                    <FontSize>8.5pt</FontSize>
+                                    <Color>#202020</Color>
+                                    <Format>dd/MM/yyyy</Format>
+                                  </Style>
+                                </TextRun>
+                              </TextRuns>
+                              <Style>
+                                <TextAlign>Center</TextAlign>
+                              </Style>
+                            </Paragraph>
+                          </Paragraphs>
+                          <Style>
+                            <Border>
+                              <Color>#D9E2EC</Color>
+                              <Style>Solid</Style>
+                            </Border>
+                            <BackgroundColor>=IIf(RowNumber(Nothing) Mod 2 = 0, "#F4F7FC", "#FFFFFF")</BackgroundColor>
+                            <VerticalAlign>Middle</VerticalAlign>
+                            <PaddingLeft>4pt</PaddingLeft>
+                            <PaddingRight>4pt</PaddingRight>
+                            <PaddingTop>2.5pt</PaddingTop>
+                            <PaddingBottom>2.5pt</PaddingBottom>
+                            
+                          </Style>
+                        </Textbox>
+                      </CellContents>
+                    </TablixCell>
+                    <TablixCell>
+                      <CellContents>
+                        <Textbox Name="Cod_Pedido">
+                          <CanGrow>true</CanGrow>
+                          <KeepTogether>true</KeepTogether>
+                          <Paragraphs>
+                            <Paragraph>
+                              <TextRuns>
+                                <TextRun>
+                                  <Value>=Fields!Cod_Pedido.Value</Value>
+                                  <Style>
+                                    <FontFamily>Segoe UI</FontFamily>
+                                    <FontSize>8.5pt</FontSize>
+                                    <Color>#202020</Color>
+                                    
+                                  </Style>
+                                </TextRun>
+                              </TextRuns>
+                              <Style>
+                                <TextAlign>Center</TextAlign>
+                              </Style>
+                            </Paragraph>
+                          </Paragraphs>
+                          <Style>
+                            <Border>
+                              <Color>#D9E2EC</Color>
+                              <Style>Solid</Style>
+                            </Border>
+                            <BackgroundColor>=IIf(RowNumber(Nothing) Mod 2 = 0, "#F4F7FC", "#FFFFFF")</BackgroundColor>
+                            <VerticalAlign>Middle</VerticalAlign>
+                            <PaddingLeft>4pt</PaddingLeft>
+                            <PaddingRight>4pt</PaddingRight>
+                            <PaddingTop>2.5pt</PaddingTop>
+                            <PaddingBottom>2.5pt</PaddingBottom>
+                            
+                          </Style>
+                        </Textbox>
+                      </CellContents>
+                    </TablixCell>
+                    <TablixCell>
+                      <CellContents>
+                        <Textbox Name="Produto">
+                          <CanGrow>true</CanGrow>
+                          <KeepTogether>true</KeepTogether>
+                          <Paragraphs>
+                            <Paragraph>
+                              <TextRuns>
+                                <TextRun>
+                                  <Value>=Fields!Produto.Value</Value>
+                                  <Style>
+                                    <FontFamily>Segoe UI</FontFamily>
+                                    <FontSize>8.5pt</FontSize>
+                                    <Color>#202020</Color>
+                                    
+                                  </Style>
+                                </TextRun>
+                              </TextRuns>
+                              <Style>
+                                <TextAlign>Left</TextAlign>
+                              </Style>
+                            </Paragraph>
+                          </Paragraphs>
+                          <Style>
+                            <Border>
+                              <Color>#D9E2EC</Color>
+                              <Style>Solid</Style>
+                            </Border>
+                            <BackgroundColor>=IIf(RowNumber(Nothing) Mod 2 = 0, "#F4F7FC", "#FFFFFF")</BackgroundColor>
+                            <VerticalAlign>Middle</VerticalAlign>
+                            <PaddingLeft>4pt</PaddingLeft>
+                            <PaddingRight>4pt</PaddingRight>
+                            <PaddingTop>2.5pt</PaddingTop>
+                            <PaddingBottom>2.5pt</PaddingBottom>
+                            
+                          </Style>
+                        </Textbox>
+                      </CellContents>
+                    </TablixCell>
+                    <TablixCell>
+                      <CellContents>
+                        <Textbox Name="Quantidade_Produtos">
+                          <CanGrow>true</CanGrow>
+                          <KeepTogether>true</KeepTogether>
+                          <Paragraphs>
+                            <Paragraph>
+                              <TextRuns>
+                                <TextRun>
+                                  <Value>=Fields!Quantidade_Produtos.Value</Value>
+                                  <Style>
+                                    <FontFamily>Segoe UI</FontFamily>
+                                    <FontSize>8.5pt</FontSize>
+                                    <Color>#202020</Color>
+                                    <Format>#,0</Format>
+                                  </Style>
+                                </TextRun>
+                              </TextRuns>
+                              <Style>
+                                <TextAlign>Right</TextAlign>
+                              </Style>
+                            </Paragraph>
+                          </Paragraphs>
+                          <Style>
+                            <Border>
+                              <Color>#D9E2EC</Color>
+                              <Style>Solid</Style>
+                            </Border>
+                            <BackgroundColor>=IIf(RowNumber(Nothing) Mod 2 = 0, "#F4F7FC", "#FFFFFF")</BackgroundColor>
+                            <VerticalAlign>Middle</VerticalAlign>
+                            <PaddingLeft>4pt</PaddingLeft>
+                            <PaddingRight>4pt</PaddingRight>
+                            <PaddingTop>2.5pt</PaddingTop>
+                            <PaddingBottom>2.5pt</PaddingBottom>
+                            
+                          </Style>
+                        </Textbox>
+                      </CellContents>
+                    </TablixCell>
+                    <TablixCell>
+                      <CellContents>
+                        <Textbox Name="Valor_Produto">
+                          <CanGrow>true</CanGrow>
+                          <KeepTogether>true</KeepTogether>
+                          <Paragraphs>
+                            <Paragraph>
+                              <TextRuns>
+                                <TextRun>
+                                  <Value>=Fields!Valor_Produto.Value</Value>
+                                  <Style>
+                                    <FontFamily>Segoe UI</FontFamily>
+                                    <FontSize>8.5pt</FontSize>
+                                    <Color>#202020</Color>
+                                    <Format>'$'#,0.00;('$'#,0.00)</Format>
+                                  </Style>
+                                </TextRun>
+                              </TextRuns>
+                              <Style>
+                                <TextAlign>Right</TextAlign>
+                              </Style>
+                            </Paragraph>
+                          </Paragraphs>
+                          <Style>
+                            <Border>
+                              <Color>#D9E2EC</Color>
+                              <Style>Solid</Style>
+                            </Border>
+                            <BackgroundColor>=IIf(RowNumber(Nothing) Mod 2 = 0, "#F4F7FC", "#FFFFFF")</BackgroundColor>
+                            <VerticalAlign>Middle</VerticalAlign>
+                            <PaddingLeft>4pt</PaddingLeft>
+                            <PaddingRight>4pt</PaddingRight>
+                            <PaddingTop>2.5pt</PaddingTop>
+                            <PaddingBottom>2.5pt</PaddingBottom>
+                            <rd:FormatSymbolCulture>en-US</rd:FormatSymbolCulture>
+                          </Style>
+                        </Textbox>
+                      </CellContents>
+                    </TablixCell>
+                    <TablixCell>
+                      <CellContents>
+                        <Textbox Name="Valor_Imposto">
+                          <CanGrow>true</CanGrow>
+                          <KeepTogether>true</KeepTogether>
+                          <Paragraphs>
+                            <Paragraph>
+                              <TextRuns>
+                                <TextRun>
+                                  <Value>=Fields!Valor_Imposto.Value</Value>
+                                  <Style>
+                                    <FontFamily>Segoe UI</FontFamily>
+                                    <FontSize>8.5pt</FontSize>
+                                    <Color>#202020</Color>
+                                    <Format>'$'#,0.00;('$'#,0.00)</Format>
+                                  </Style>
+                                </TextRun>
+                              </TextRuns>
+                              <Style>
+                                <TextAlign>Right</TextAlign>
+                              </Style>
+                            </Paragraph>
+                          </Paragraphs>
+                          <Style>
+                            <Border>
+                              <Color>#D9E2EC</Color>
+                              <Style>Solid</Style>
+                            </Border>
+                            <BackgroundColor>=IIf(RowNumber(Nothing) Mod 2 = 0, "#F4F7FC", "#FFFFFF")</BackgroundColor>
+                            <VerticalAlign>Middle</VerticalAlign>
+                            <PaddingLeft>4pt</PaddingLeft>
+                            <PaddingRight>4pt</PaddingRight>
+                            <PaddingTop>2.5pt</PaddingTop>
+                            <PaddingBottom>2.5pt</PaddingBottom>
+                            <rd:FormatSymbolCulture>en-US</rd:FormatSymbolCulture>
+                          </Style>
+                        </Textbox>
+                      </CellContents>
+                    </TablixCell>
+                    <TablixCell>
+                      <CellContents>
+                        <Textbox Name="Valor_Frete">
+                          <CanGrow>true</CanGrow>
+                          <KeepTogether>true</KeepTogether>
+                          <Paragraphs>
+                            <Paragraph>
+                              <TextRuns>
+                                <TextRun>
+                                  <Value>=Fields!Valor_Frete.Value</Value>
+                                  <Style>
+                                    <FontFamily>Segoe UI</FontFamily>
+                                    <FontSize>8.5pt</FontSize>
+                                    <Color>#202020</Color>
+                                    <Format>'$'#,0.00;('$'#,0.00)</Format>
+                                  </Style>
+                                </TextRun>
+                              </TextRuns>
+                              <Style>
+                                <TextAlign>Right</TextAlign>
+                              </Style>
+                            </Paragraph>
+                          </Paragraphs>
+                          <Style>
+                            <Border>
+                              <Color>#D9E2EC</Color>
+                              <Style>Solid</Style>
+                            </Border>
+                            <BackgroundColor>=IIf(RowNumber(Nothing) Mod 2 = 0, "#F4F7FC", "#FFFFFF")</BackgroundColor>
+                            <VerticalAlign>Middle</VerticalAlign>
+                            <PaddingLeft>4pt</PaddingLeft>
+                            <PaddingRight>4pt</PaddingRight>
+                            <PaddingTop>2.5pt</PaddingTop>
+                            <PaddingBottom>2.5pt</PaddingBottom>
+                            <rd:FormatSymbolCulture>en-US</rd:FormatSymbolCulture>
+                          </Style>
+                        </Textbox>
+                      </CellContents>
+                    </TablixCell>
+                    <TablixCell>
+                      <CellContents>
+                        <Textbox Name="Valor">
+                          <CanGrow>true</CanGrow>
+                          <KeepTogether>true</KeepTogether>
+                          <Paragraphs>
+                            <Paragraph>
+                              <TextRuns>
+                                <TextRun>
+                                  <Value>=Fields!Valor.Value</Value>
+                                  <Style>
+                                    <FontFamily>Segoe UI</FontFamily>
+                                    <FontSize>8.5pt</FontSize>
+                                    <FontWeight>SemiBold</FontWeight><Color>#213664</Color>
+                                    <Format>'$'#,0.00;('$'#,0.00)</Format>
+                                  </Style>
+                                </TextRun>
+                              </TextRuns>
+                              <Style>
+                                <TextAlign>Right</TextAlign>
+                              </Style>
+                            </Paragraph>
+                          </Paragraphs>
+                          <Style>
+                            <Border>
+                              <Color>#D9E2EC</Color>
+                              <Style>Solid</Style>
+                            </Border>
+                            <BackgroundColor>=IIf(RowNumber(Nothing) Mod 2 = 0, "#F4F7FC", "#FFFFFF")</BackgroundColor>
+                            <VerticalAlign>Middle</VerticalAlign>
+                            <PaddingLeft>4pt</PaddingLeft>
+                            <PaddingRight>4pt</PaddingRight>
+                            <PaddingTop>2.5pt</PaddingTop>
+                            <PaddingBottom>2.5pt</PaddingBottom>
+                            <rd:FormatSymbolCulture>en-US</rd:FormatSymbolCulture>
+                          </Style>
+                        </Textbox>
+                      </CellContents>
+                    </TablixCell>
+                  </TablixCells>
+                </TablixRow>
+              </TablixRows>
+            </TablixBody>
+            <TablixColumnHierarchy>
+              <TablixMembers>
+                <TablixMember /><TablixMember /><TablixMember />
+                <TablixMember /><TablixMember /><TablixMember />
+                <TablixMember /><TablixMember /><TablixMember />
+              </TablixMembers>
+            </TablixColumnHierarchy>
+            <TablixRowHierarchy>
+              <TablixMembers>
+                <TablixMember>
+                  <KeepWithGroup>After</KeepWithGroup>
+                  <RepeatOnNewPage>true</RepeatOnNewPage>
+                  <FixedData>true</FixedData>
+                </TablixMember>
+                <TablixMember>
+                  <KeepWithGroup>After</KeepWithGroup>
+                  <RepeatOnNewPage>true</RepeatOnNewPage>
+                  <FixedData>true</FixedData>
+                </TablixMember>
+                <TablixMember>
+                  <Group Name="Details" />
+                </TablixMember>
+              </TablixMembers>
+            </TablixRowHierarchy>
+            <RepeatColumnHeaders>true</RepeatColumnHeaders>
+            <DataSetName>Pedidos</DataSetName>
+            <Top>0.98in</Top>
+            <Left>0in</Left>
+            <Height>0.84in</Height>
+            <Width>10.1in</Width>
+            <ZIndex>5</ZIndex>
+            <Style>
+              <Border><Style>None</Style></Border>
+            </Style>
+          </Tablix>
+        </ReportItems>
+        <Height>1.95in</Height>
+        <Style />
+      </Body>
+      <Width>10.1in</Width>
+      <Page>
+        <PageFooter>
+          <Height>0.35in</Height>
+          <PrintOnFirstPage>true</PrintOnFirstPage>
+          <PrintOnLastPage>true</PrintOnLastPage>
+          <ReportItems>
+            <Line Name="LineFooter">
+              <Top>0.03in</Top>
+              <Left>0in</Left>
+              <Height>0in</Height>
+              <Width>10.1in</Width>
+              <Style>
+                <Border>
+                  <Color>#CBD5E1</Color>
+                  <Style>Solid</Style>
+                  <Width>1pt</Width>
+                </Border>
+              </Style>
+            </Line>
+            <Textbox Name="TxtFooterLeft">
+              <CanGrow>true</CanGrow>
+              <KeepTogether>true</KeepTogether>
+              <Paragraphs>
+                <Paragraph>
+                  <TextRuns>
+                    <TextRun>
+                      <Value>AdventureWorks BI • Relatório Corporativo de Pedidos de Venda (SSRS)</Value>
+                      <Style>
+                        <FontFamily>Segoe UI</FontFamily>
+                        <FontSize>8pt</FontSize>
+                        <Color>#5C5C61</Color>
+                      </Style>
+                    </TextRun>
+                  </TextRuns>
+                  <Style />
+                </Paragraph>
+              </Paragraphs>
+              <Top>0.08in</Top>
+              <Left>0in</Left>
+              <Height>0.22in</Height>
+              <Width>6.5in</Width>
+              <ZIndex>1</ZIndex>
+              <Style><Border><Style>None</Style></Border></Style>
+            </Textbox>
+            <Textbox Name="TxtFooterRight">
+              <CanGrow>true</CanGrow>
+              <KeepTogether>true</KeepTogether>
+              <Paragraphs>
+                <Paragraph>
+                  <TextRuns>
+                    <TextRun>
+                      <Value>="Emitido em " &amp; Format(Globals!ExecutionTime, "dd/MM/yyyy HH:mm") &amp; "  |  Página " &amp; Globals!PageNumber &amp; " de " &amp; Globals!TotalPages</Value>
+                      <Style>
+                        <FontFamily>Segoe UI</FontFamily>
+                        <FontSize>8pt</FontSize>
+                        <FontWeight>SemiBold</FontWeight>
+                        <Color>#213664</Color>
+                      </Style>
+                    </TextRun>
+                  </TextRuns>
+                  <Style><TextAlign>Right</TextAlign></Style>
+                </Paragraph>
+              </Paragraphs>
+              <Top>0.08in</Top>
+              <Left>6.6in</Left>
+              <Height>0.22in</Height>
+              <Width>3.5in</Width>
+              <ZIndex>2</ZIndex>
+              <Style><Border><Style>None</Style></Border></Style>
+            </Textbox>
+          </ReportItems>
+          <Style />
+        </PageFooter>
+        <PageHeight>8.5in</PageHeight>
+        <PageWidth>11in</PageWidth>
+        <LeftMargin>0.45in</LeftMargin>
+        <RightMargin>0.45in</RightMargin>
+        <TopMargin>0.4in</TopMargin>
+        <BottomMargin>0.4in</BottomMargin>
+        <Style />
+      </Page>
+    </ReportSection>
+  </ReportSections>
+  <ReportParameters>
+    <ReportParameter Name="Grupo">
+      <DataType>String</DataType>
+      <DefaultValue>
+        <DataSetReference>
+          <DataSetName>Grupo</DataSetName>
+          <ValueField>Grupo</ValueField>
+        </DataSetReference>
+      </DefaultValue>
+      <Prompt>Grupo</Prompt>
+      <ValidValues>
+        <DataSetReference>
+          <DataSetName>Grupo</DataSetName>
+          <ValueField>Grupo</ValueField>
+          <LabelField>Grupo</LabelField>
+        </DataSetReference>
+      </ValidValues>
+      <MultiValue>true</MultiValue>
+    </ReportParameter>
+    <ReportParameter Name="DataInicial">
+      <DataType>DateTime</DataType>
+      <DefaultValue>
+        <DataSetReference>
+          <DataSetName>Datas</DataSetName>
+          <ValueField>Data_Padrao_Inicial</ValueField>
+        </DataSetReference>
+      </DefaultValue>
+      <Prompt>Data Inicial</Prompt>
+    </ReportParameter>
+    <ReportParameter Name="DataFinal">
+      <DataType>DateTime</DataType>
+      <DefaultValue>
+        <DataSetReference>
+          <DataSetName>Datas</DataSetName>
+          <ValueField>Data_Maxima</ValueField>
+        </DataSetReference>
+      </DefaultValue>
+      <Prompt>Data Final</Prompt>
+    </ReportParameter>
+  </ReportParameters>
+  <ReportParametersLayout>
+    <GridLayoutDefinition>
+      <NumberOfColumns>3</NumberOfColumns>
+      <NumberOfRows>1</NumberOfRows>
+      <CellDefinitions>
+        <CellDefinition>
+          <ColumnIndex>0</ColumnIndex>
+          <RowIndex>0</RowIndex>
+          <ParameterName>Grupo</ParameterName>
+        </CellDefinition>
+        <CellDefinition>
+          <ColumnIndex>1</ColumnIndex>
+          <RowIndex>0</RowIndex>
+          <ParameterName>DataInicial</ParameterName>
+        </CellDefinition>
+        <CellDefinition>
+          <ColumnIndex>2</ColumnIndex>
+          <RowIndex>0</RowIndex>
+          <ParameterName>DataFinal</ParameterName>
+        </CellDefinition>
+      </CellDefinitions>
+    </GridLayoutDefinition>
+  </ReportParametersLayout>
+  <EmbeddedImages>
+    <EmbeddedImage Name="LogoInfnet">
+      <MIMEType>image/png</MIMEType>
+      <ImageData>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</ImageData>
+    </EmbeddedImage>
+  </EmbeddedImages>
+  <rd:ReportUnitType>Inch</rd:ReportUnitType>
+  <rd:ReportID>f28e41a0-c00d-461a-8b62-459e03e27168</rd:ReportID>
+</Report>

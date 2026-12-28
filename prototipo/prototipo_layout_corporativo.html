@@ -1,0 +1,218 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <title>Protótipo de Layout IA — Relatório Pedidos de Venda (Paleta Instituto Infnet)</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      width: 1280px;
+      height: 760px;
+      overflow: hidden;
+      font-family: "Segoe UI", Arial, sans-serif;
+      background: #EEF2F7;
+      color: #202020;
+      padding: 20px 26px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+    .top-meta {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      background: #213664;
+      color: #FFFFFF;
+      padding: 12px 20px;
+      border-radius: 10px;
+    }
+    .top-meta h1 { font-size: 18px; font-weight: 700; }
+    .top-meta span { font-size: 12px; color: #C2CDE9; }
+
+    .palette-bar {
+      display: grid;
+      grid-template-columns: repeat(6, 1fr);
+      gap: 10px;
+    }
+    .swatch {
+      background: #FFFFFF;
+      border: 1px solid #CBD5E1;
+      border-radius: 8px;
+      padding: 8px 10px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .swatch-dot {
+      width: 30px;
+      height: 30px;
+      border-radius: 6px;
+      border: 1px solid rgba(0,0,0,0.12);
+      flex-shrink: 0;
+    }
+    .swatch-info strong { display: block; font-size: 12px; color: #213664; }
+    .swatch-info span { font-size: 10.5px; color: #5C5C61; }
+
+    .mockup-frame {
+      flex: 1;
+      background: #FFFFFF;
+      border: 1px solid #CBD5E1;
+      border-radius: 10px;
+      padding: 18px 24px 14px;
+      display: flex;
+      flex-direction: column;
+      box-shadow: 0 6px 20px rgba(33, 54, 100, 0.10);
+    }
+    .rpt-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding-bottom: 10px;
+      border-bottom: 3px solid #156EB7;
+      margin-bottom: 10px;
+    }
+    .rpt-header img { height: 48px; }
+    .rpt-titles { text-align: right; }
+    .rpt-titles h2 { font-size: 22px; color: #213664; font-weight: 800; }
+    .rpt-titles p { font-size: 12px; color: #5C5C61; margin-top: 2px; }
+
+    .params-strip {
+      display: flex;
+      gap: 14px;
+      background: #F4F7FC;
+      border: 1px solid #D9E4F4;
+      border-radius: 6px;
+      padding: 7px 12px;
+      font-size: 11.5px;
+      color: #213664;
+      margin-bottom: 10px;
+    }
+    .params-strip span strong { color: #156EB7; }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 11.2px;
+      font-variant-numeric: tabular-nums;
+    }
+    thead th {
+      background: #213664;
+      color: #FFFFFF;
+      padding: 8px 8px;
+      text-align: left;
+      font-weight: 700;
+      border: 1px solid #173865;
+    }
+    thead th.num, tbody td.num { text-align: right; }
+    thead th.ctr, tbody td.ctr { text-align: center; }
+    tr.total-row td {
+      background: #D9E4F4;
+      color: #213664;
+      font-weight: 800;
+      padding: 7px 8px;
+      border-bottom: 2px solid #156EB7;
+      border-top: 1px solid #8FA7D6;
+    }
+    tbody td {
+      padding: 6.5px 8px;
+      border-bottom: 1px solid #E2E8F0;
+      color: #202020;
+    }
+    tbody tr.zebra td { background: #F4F7FC; }
+
+    .rpt-footer {
+      margin-top: auto;
+      padding-top: 8px;
+      border-top: 1px solid #CBD5E1;
+      display: flex;
+      justify-content: space-between;
+      font-size: 10.5px;
+      color: #5C5C61;
+    }
+  </style>
+</head>
+<body>
+  <div class="top-meta">
+    <h1>Protótipo de Layout (IA) &mdash; Relatório "Pedidos de Venda" na Paleta Oficial do Instituto Infnet</h1>
+    <span>Orientação Paisagem (11&quot; &times; 8.5&quot;) &bull; 9 Colunas &bull; Filtros Dinâmicos</span>
+  </div>
+
+  <div class="palette-bar">
+    <div class="swatch"><div class="swatch-dot" style="background:#213664;"></div><div class="swatch-info"><strong>#213664</strong><span>Azul Marinho (Logo/Header)</span></div></div>
+    <div class="swatch"><div class="swatch-dot" style="background:#156EB7;"></div><div class="swatch-info"><strong>#156EB7</strong><span>Azul Infnet (Acento/Divisor)</span></div></div>
+    <div class="swatch"><div class="swatch-dot" style="background:#5C5C61;"></div><div class="swatch-info"><strong>#5C5C61</strong><span>Cinza Grafite (Subtítulo)</span></div></div>
+    <div class="swatch"><div class="swatch-dot" style="background:#D9E4F4;"></div><div class="swatch-info"><strong>#D9E4F4</strong><span>Azul Suave (Linha Total)</span></div></div>
+    <div class="swatch"><div class="swatch-dot" style="background:#F4F7FC;"></div><div class="swatch-info"><strong>#F4F7FC</strong><span>Azul Gelo (Linhas Zebra)</span></div></div>
+    <div class="swatch"><div class="swatch-dot" style="background:#202020;"></div><div class="swatch-info"><strong>#202020</strong><span>Grafite Escuro (Dados)</span></div></div>
+  </div>
+
+  <div class="mockup-frame">
+    <div class="rpt-header">
+      <img src="../assets/logo_infnet_ssrs.png" alt="Logo Instituto Infnet" />
+      <div class="rpt-titles">
+        <h2>Pedidos de Venda</h2>
+        <p>Análise do(s) grupo(s): Europe; North America; Pacific &nbsp;|&nbsp; Período: 01/07/2008 a 31/07/2008</p>
+      </div>
+    </div>
+
+    <div class="params-strip">
+      <span><strong>Parâmetro 1:</strong> Grupo (Multivalor)</span>
+      <span>&bull;</span>
+      <span><strong>Parâmetro 2:</strong> Data Inicial (DateTime &mdash; Dataset Datas)</span>
+      <span>&bull;</span>
+      <span><strong>Parâmetro 3:</strong> Data Final (DateTime &mdash; Dataset Datas)</span>
+    </div>
+
+    <table>
+      <thead>
+        <tr>
+          <th>Região</th>
+          <th class="ctr">Data Pedido</th>
+          <th class="ctr">Cód. Pedido</th>
+          <th>Produto</th>
+          <th class="num">Qtd. Produtos</th>
+          <th class="num">Valor p/ Produto</th>
+          <th class="num">Valor Imposto</th>
+          <th class="num">Valor Frete</th>
+          <th class="num">Valor Total</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr class="total-row">
+          <td colspan="4">Total Geral (Período e Grupos Selecionados)</td>
+          <td class="num">2.463</td>
+          <td class="num">$50.840,63</td>
+          <td class="num">$4.067,25</td>
+          <td class="num">$1.271,04</td>
+          <td class="num">$56.178,92</td>
+        </tr>
+        <tr>
+          <td>Canada</td><td class="ctr">31/07/2008</td><td class="ctr">75084</td><td>Hitch Rack - 4-Bike</td>
+          <td class="num">1</td><td class="num">$120,00</td><td class="num">$9,60</td><td class="num">$3,00</td><td class="num">$132,60</td>
+        </tr>
+        <tr class="zebra">
+          <td>Northwest</td><td class="ctr">31/07/2008</td><td class="ctr">75085</td><td>AWC Logo Cap</td>
+          <td class="num">1</td><td class="num">$8,99</td><td class="num">$0,72</td><td class="num">$0,22</td><td class="num">$9,93</td>
+        </tr>
+        <tr>
+          <td>Northwest</td><td class="ctr">31/07/2008</td><td class="ctr">75085</td><td>Bike Wash - Dissolver</td>
+          <td class="num">1</td><td class="num">$7,95</td><td class="num">$0,64</td><td class="num">$0,20</td><td class="num">$8,78</td>
+        </tr>
+        <tr class="zebra">
+          <td>Southwest</td><td class="ctr">31/07/2008</td><td class="ctr">75086</td><td>Bike Wash - Dissolver</td>
+          <td class="num">1</td><td class="num">$7,95</td><td class="num">$0,64</td><td class="num">$0,20</td><td class="num">$8,78</td>
+        </tr>
+        <tr>
+          <td>Southwest</td><td class="ctr">31/07/2008</td><td class="ctr">75087</td><td>Sport-100 Helmet, Red</td>
+          <td class="num">1</td><td class="num">$34,99</td><td class="num">$2,80</td><td class="num">$0,87</td><td class="num">$38,66</td>
+        </tr>
+      </tbody>
+    </table>
+
+    <div class="rpt-footer">
+      <span>Instituto Infnet &bull; Engenharia de Dados &bull; @moraescodecase (DR3 — TP2)</span>
+      <span>Emitido em: 08/12/2026 &nbsp;|&nbsp; Página 1 de N</span>
+    </div>
+  </div>
+</body>
+</html>

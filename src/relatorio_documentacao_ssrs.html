@@ -1,0 +1,628 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <title>DR3_TP2 — Relatório Pedidos de Venda em SSRS</title>
+  <style>
+    :root {
+      --infnet-navy: #213664;
+      --infnet-dark: #173865;
+      --infnet-blue: #156EB7;
+      --infnet-gray: #5C5C61;
+      --infnet-soft: #D9E4F4;
+      --infnet-ice: #F4F7FC;
+      --text: #202020;
+      --border: #CBD5E1;
+      --white: #FFFFFF;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    @page {
+      size: A4 portrait;
+      margin: 14mm 14mm 16mm 14mm;
+      @bottom-left {
+        content: "@moraescodecase • Engenharia de Dados • DR3 — TP2 (SSRS)";
+        font-family: "Segoe UI", Arial, sans-serif;
+        font-size: 8pt;
+        color: #5C5C61;
+      }
+      @bottom-right {
+        content: "Página " counter(page) " de " counter(pages);
+        font-family: "Segoe UI", Arial, sans-serif;
+        font-size: 8pt;
+        font-weight: 700;
+        color: #213664;
+      }
+    }
+
+    @page :first {
+      margin: 0;
+      @bottom-left { content: none; }
+      @bottom-right { content: none; }
+    }
+
+    body {
+      font-family: "Segoe UI", -apple-system, BlinkMacSystemFont, Roboto, Arial, sans-serif;
+      color: var(--text);
+      font-size: 9.5pt;
+      line-height: 1.5;
+      background: #FFFFFF;
+      -webkit-print-color-adjust: exact;
+      print-color-adjust: exact;
+    }
+
+    /* ================= COVER ================= */
+    .cover {
+      width: 210mm;
+      height: 297mm;
+      background: linear-gradient(155deg, #132240 0%, #213664 55%, #156EB7 100%);
+      color: var(--white);
+      padding: 22mm 19mm 19mm 19mm;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      page-break-after: always;
+      break-after: page;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .cover-bar {
+      position: absolute;
+      top: 0; left: 0; right: 0;
+      height: 7px;
+      background: linear-gradient(90deg, #8FA7D6 0%, #156EB7 55%, #FFFFFF 100%);
+    }
+
+    .cover-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      background: rgba(255, 255, 255, 0.96);
+      padding: 12px 18px;
+      border-radius: 10px;
+    }
+
+    .cover-top img { height: 42px; }
+
+    .cover-badge {
+      background: #213664;
+      color: #FFFFFF;
+      font-size: 8.8pt;
+      font-weight: 700;
+      padding: 5px 13px;
+      border-radius: 999px;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+    }
+
+    .cover-main { margin-top: 8mm; }
+
+    .cover-kicker {
+      font-size: 10.5pt;
+      font-weight: 700;
+      color: #C2CDE9;
+      text-transform: uppercase;
+      letter-spacing: 0.1em;
+      margin-bottom: 10px;
+    }
+
+    .cover-title {
+      font-size: 27pt;
+      font-weight: 800;
+      line-height: 1.15;
+      margin-bottom: 14px;
+    }
+
+    .cover-sub {
+      font-size: 11.5pt;
+      line-height: 1.55;
+      color: #E2E8F0;
+      max-width: 162mm;
+      margin-bottom: 20px;
+    }
+
+    .rubric-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 11px;
+    }
+
+    .rubric-card {
+      background: rgba(255, 255, 255, 0.09);
+      border: 1px solid rgba(255, 255, 255, 0.22);
+      border-radius: 9px;
+      padding: 13px 14px;
+    }
+
+    .rubric-card span {
+      font-size: 8pt;
+      font-weight: 700;
+      color: #BAE6FD;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+    }
+
+    .rubric-card h3 {
+      font-size: 10.2pt;
+      margin: 4px 0 5px;
+      color: #FFFFFF;
+    }
+
+    .rubric-card p {
+      font-size: 8.6pt;
+      color: #DCE7F5;
+      line-height: 1.4;
+    }
+
+    .cover-student {
+      background: rgba(15, 23, 42, 0.42);
+      border: 1px solid rgba(255,255,255,0.22);
+      border-left: 5px solid #C2CDE9;
+      border-radius: 10px;
+      padding: 15px 18px;
+      display: grid;
+      grid-template-columns: 1.25fr 1fr;
+      gap: 10px 22px;
+    }
+
+    .meta-lbl {
+      font-size: 7.5pt;
+      color: #C2CDE9;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      display: block;
+    }
+
+    .meta-val {
+      font-size: 10pt;
+      font-weight: 700;
+      color: #FFFFFF;
+    }
+
+    /* ================= SECTIONS ================= */
+    .page-break { page-break-before: always; break-before: page; }
+
+    .stage-banner {
+      background: var(--infnet-navy);
+      color: #FFFFFF;
+      padding: 8px 14px;
+      border-radius: 7px;
+      border-left: 5px solid var(--infnet-blue);
+      margin-bottom: 11px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .stage-banner h2 { font-size: 11.2pt; font-weight: 700; }
+    .stage-banner span { font-size: 8pt; color: #C2CDE9; font-weight: 600; text-transform: uppercase; }
+
+    .box {
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 10px 13px;
+      margin-bottom: 10px;
+      background: #FFFFFF;
+      break-inside: avoid;
+      page-break-inside: avoid;
+    }
+
+    .box h3 {
+      font-size: 10pt;
+      color: var(--infnet-navy);
+      margin-bottom: 6px;
+      border-bottom: 1px solid var(--infnet-soft);
+      padding-bottom: 4px;
+    }
+
+    .box p { margin-bottom: 6px; text-align: justify; }
+    .box p:last-child { margin-bottom: 0; }
+
+    pre.code {
+      background: #0F172A;
+      color: #E2E8F0;
+      border-radius: 6px;
+      padding: 9px 11px;
+      font-family: Consolas, "Courier New", monospace;
+      font-size: 7.6pt;
+      line-height: 1.42;
+      overflow-x: hidden;
+      white-space: pre-wrap;
+      margin: 6px 0;
+    }
+
+    .kw { color: #7DD3FC; font-weight: 700; }
+    .cm { color: #94A3B8; font-style: italic; }
+
+    table.info-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 8.4pt;
+      margin-top: 6px;
+    }
+
+    table.info-table th {
+      background: var(--infnet-navy);
+      color: #FFFFFF;
+      padding: 5px 8px;
+      text-align: left;
+      font-weight: 700;
+    }
+
+    table.info-table td {
+      padding: 4.5px 8px;
+      border-bottom: 1px solid #E2E8F0;
+    }
+
+    table.info-table tr:nth-child(even) td { background: var(--infnet-ice); }
+
+    .badge-new {
+      background: #D9E4F4;
+      color: #213664;
+      font-weight: 700;
+      font-size: 7.2pt;
+      padding: 1px 6px;
+      border-radius: 4px;
+    }
+
+    .print-card {
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      overflow: hidden;
+      margin-bottom: 10px;
+      background: #FFFFFF;
+      break-inside: avoid;
+      page-break-inside: avoid;
+    }
+
+    .print-card img {
+      width: 100%;
+      display: block;
+      border-bottom: 1px solid #E2E8F0;
+    }
+
+    .print-cap {
+      background: var(--infnet-ice);
+      padding: 6px 10px;
+      font-size: 8.2pt;
+      color: var(--infnet-gray);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .print-cap strong { color: var(--infnet-navy); }
+
+    .palette-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      margin: 7px 0;
+    }
+
+    .swatch {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 6px 8px;
+      background: #FFFFFF;
+      font-size: 8pt;
+    }
+
+    .swatch-box {
+      width: 24px;
+      height: 24px;
+      border-radius: 5px;
+      border: 1px solid rgba(0,0,0,0.15);
+      flex-shrink: 0;
+    }
+
+    .callout {
+      background: var(--infnet-ice);
+      border-left: 4px solid var(--infnet-blue);
+      border-radius: 5px;
+      padding: 7px 10px;
+      font-size: 8.6pt;
+      color: #202020;
+      margin-top: 6px;
+    }
+
+    .prompt-ia {
+      background: #F8FAFC;
+      border: 1px dashed #156EB7;
+      border-radius: 6px;
+      padding: 8px 10px;
+      font-size: 8.4pt;
+      color: #1E293B;
+      margin-bottom: 8px;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- ==================== PÁGINA 1: CAPA ==================== -->
+  <section class="cover">
+    <div class="cover-bar"></div>
+
+    <div class="cover-top">
+      <img src="../assets/logo_infnet_ssrs.png" alt="Logo Oficial Instituto Infnet" />
+      <span class="cover-badge">DR3 &bull; TP2 &bull; SSRS</span>
+    </div>
+
+    <div class="cover-main">
+      <div class="cover-kicker">Visualização de Dados e Dashboards com Power BI</div>
+      <h1 class="cover-title">Evolução e Publicação do Relatório "Pedidos de Venda" em SSRS</h1>
+      <p class="cover-sub">
+        Documentação técnica completa do processo de renomeação, evolução da consulta SQL e inclusão de colunas analíticas, criação do dataset e filtros de período, prototipagem visual com IA na paleta oficial do Instituto Infnet, publicação no SQL Server Reporting Services, configuração de cache (30 min), ajuste de segurança (Users &rarr; Navegador) e evidências do relatório em execução.
+      </p>
+
+      <div class="rubric-grid">
+        <div class="rubric-card">
+          <span>Critério 1 &bull; Consulta &amp; Colunas</span>
+          <h3>Evolução do Dataset Principal</h3>
+          <p>Inclusão de Produto, Quantidade de Produtos, Valor por Produto, Valor de Imposto e Valor de Frete com rateio proporcional anti-duplicação.</p>
+        </div>
+        <div class="rubric-card">
+          <span>Critério 2 &bull; Filtros Dinâmicos</span>
+          <h3>Dataset Datas &amp; Parâmetros</h3>
+          <p>Criação do dataset <code>Datas</code> para alimentar <code>Data Inicial</code> e <code>Data Final</code> integrados à cláusula <code>WHERE</code> do dataset <code>Pedidos</code>.</p>
+        </div>
+        <div class="rubric-card">
+          <span>Critério 3 &bull; Identidade Visual</span>
+          <h3>Protótipo IA &amp; Paleta Infnet</h3>
+          <p>Protótipo desenhado com IA, inclusão da logo oficial do Instituto Infnet embutida no RDL e formatação integral na paleta da marca.</p>
+        </div>
+        <div class="rubric-card">
+          <span>Critério 4 &bull; Publicação SSRS</span>
+          <h3>Cache 30 min &amp; Segurança</h3>
+          <p>Relatório publicado em produção no SSRS local, cache com expiração de 30 minutos, permissão <code>Navegador</code> para <code>BUILTIN\Users</code> e testes ao vivo.</p>
+        </div>
+      </div>
+    </div>
+
+    <div class="cover-student">
+      
+      <div>
+        <span class="meta-lbl">Arquivo Oficial de Entrega</span>
+        <span class="meta-val">Documentacao_Tecnica_SSRS_Pedidos_Venda.pdf</span>
+      </div>
+      <div>
+        <span class="meta-lbl">Relatório RDL Publicado</span>
+        <span class="meta-val">Pedidos de Venda - @moraescodecase.rdl</span>
+      </div>
+      <div>
+        <span class="meta-lbl">Área / Servidor</span>
+        <span class="meta-val">Engenharia de Dados &bull; SSRS (localhost)</span>
+      </div>
+    </div>
+  </section>
+
+  <!-- ==================== PÁGINA 2: ETAPA 1 — RENOMEAÇÃO, CONSULTA E COLUNAS ==================== -->
+  <div class="stage-banner">
+    <h2>Etapa 1 &mdash; Download, Renomeação, Consulta Base e Inclusão de Colunas</h2>
+    <span>Critério 1 da Rubrica</span>
+  </div>
+
+  <div class="box">
+    <h3>1.1 Download e Renomeação do Relatório</h3>
+    <p>
+      O arquivo base <code>Exercicio-SSRS.zip</code> (contendo <code>Pedidos_de_Venda_AdventureWorks.rdl</code>) foi extraído na pasta de trabalho <code>c:\VDDPBI\VDDPBI-TP2</code> e o relatório evoluído foi salvo e publicado seguindo exatamente o padrão exigido: <strong><code>Pedidos de Venda - @moraescodecase.rdl</code></strong>.
+    </p>
+  </div>
+
+  <div class="box">
+    <h3>1.2 Alteração da Consulta SQL do Dataset Principal (<code>Pedidos</code>)</h3>
+    <p>
+      No relatório original, a consulta lia apenas o cabeçalho do pedido (<code>Sales.SalesOrderHeader</code> + <code>Sales.SalesTerritory</code>), trazendo 4 colunas visíveis (<em>Região, Data Pedido, Cód. Pedido e Valor</em>). Para incorporar as 5 novas colunas solicitadas no nível de item de pedido, a consulta foi evoluída com junções (<code>JOIN</code>) nas tabelas <code>Sales.SalesOrderDetail</code> e <code>Production.Product</code> do banco <code>AdventureWorks</code>:
+    </p>
+    <pre class="code"><span class="cm">-- Consulta evoluida do DataSet Pedidos (AdventureWorks)</span>
+<span class="kw">SELECT</span>
+    T.[Group]                                                                       <span class="kw">AS</span> Grupo,
+    T.Name                                                                          <span class="kw">AS</span> Regiao,
+    YEAR(SOH.OrderDate)                                                             <span class="kw">AS</span> Ano,
+    MONTH(SOH.OrderDate)                                                            <span class="kw">AS</span> Mes,
+    SOH.OrderDate                                                                   <span class="kw">AS</span> Data_Pedido,
+    SOH.SalesOrderID                                                                <span class="kw">AS</span> Cod_Pedido,
+    P.Name                                                                          <span class="kw">AS</span> Produto,
+    SOD.OrderQty                                                                    <span class="kw">AS</span> Quantidade_Produtos,
+    CAST(SOD.LineTotal <span class="kw">AS</span> DECIMAL(18,4))                                            <span class="kw">AS</span> Valor_Produto,
+    CAST(SOH.TaxAmt   * (SOD.LineTotal / NULLIF(SOH.SubTotal, 0)) <span class="kw">AS</span> DECIMAL(18,4)) <span class="kw">AS</span> Valor_Imposto,
+    CAST(SOH.Freight  * (SOD.LineTotal / NULLIF(SOH.SubTotal, 0)) <span class="kw">AS</span> DECIMAL(18,4)) <span class="kw">AS</span> Valor_Frete,
+    CAST(SOH.TotalDue * (SOD.LineTotal / NULLIF(SOH.SubTotal, 0)) <span class="kw">AS</span> DECIMAL(18,4)) <span class="kw">AS</span> Valor
+<span class="kw">FROM</span> Sales.SalesOrderHeader <span class="kw">AS</span> SOH
+<span class="kw">JOIN</span> Sales.SalesTerritory   <span class="kw">AS</span> T   <span class="kw">ON</span> SOH.TerritoryID  = T.TerritoryID
+<span class="kw">JOIN</span> Sales.SalesOrderDetail <span class="kw">AS</span> SOD <span class="kw">ON</span> SOH.SalesOrderID = SOD.SalesOrderID
+<span class="kw">JOIN</span> Production.Product     <span class="kw">AS</span> P   <span class="kw">ON</span> SOD.ProductID    = P.ProductID
+<span class="kw">WHERE</span> 1 = 1
+  <span class="kw">AND</span> T.[Group] <span class="kw">IN</span> (@Grupo)
+  <span class="kw">AND</span> SOH.OrderDate &gt;= @DataInicial
+  <span class="kw">AND</span> SOH.OrderDate &lt;= @DataFinal
+<span class="kw">ORDER BY</span> SOH.OrderDate <span class="kw">DESC</span>, SOH.SalesOrderID <span class="kw">DESC</span>, P.Name <span class="kw">ASC</span>;</pre>
+    <div class="callout">
+      <strong>Cuidado de Engenharia de Dados (Prevenção de Fan-Out):</strong> Como <code>TaxAmt</code>, <code>Freight</code> e <code>TotalDue</code> pertencem ao cabeçalho do pedido (1:N com itens), foi aplicado <strong>rateio proporcional</strong> pelo peso da linha (<code>SOD.LineTotal / SOH.SubTotal</code>). Em validação no SQL Server para o período 01/07/2008 a 31/07/2008 (976 pedidos / 2.209 itens), o total somado das linhas bateu exatamente com o cabeçalho (Imposto: <strong>$4,067.25</strong>; Frete: <strong>$1,271.04</strong>; Total: <strong>$56,178.92</strong>), eliminando qualquer duplicação nos totalizadores do Tablix.
+    </div>
+  </div>
+
+  <div class="box">
+    <h3>1.3 Mapeamento das Colunas no Relatório (9 Colunas Totais)</h3>
+    <table class="info-table">
+      <thead>
+        <tr><th>Coluna no Relatório</th><th>Campo no Dataset</th><th>Origem / Cálculo</th><th>Status</th></tr>
+      </thead>
+      <tbody>
+        <tr><td>Região</td><td><code>Regiao</code></td><td><code>Sales.SalesTerritory.Name</code></td><td>Mantida</td></tr>
+        <tr><td>Data Pedido</td><td><code>Data_Pedido</code></td><td><code>Sales.SalesOrderHeader.OrderDate</code> (<code>dd/MM/yyyy</code>)</td><td>Mantida</td></tr>
+        <tr><td>Cód. Pedido</td><td><code>Cod_Pedido</code></td><td><code>Sales.SalesOrderHeader.SalesOrderID</code></td><td>Mantida</td></tr>
+        <tr><td><strong>Produto</strong></td><td><code>Produto</code></td><td><code>Production.Product.Name</code></td><td><span class="badge-new">Nova Coluna</span></td></tr>
+        <tr><td><strong>Qtd. Produtos</strong></td><td><code>Quantidade_Produtos</code></td><td><code>Sales.SalesOrderDetail.OrderQty</code></td><td><span class="badge-new">Nova Coluna</span></td></tr>
+        <tr><td><strong>Valor por Produto</strong></td><td><code>Valor_Produto</code></td><td><code>Sales.SalesOrderDetail.LineTotal</code></td><td><span class="badge-new">Nova Coluna</span></td></tr>
+        <tr><td><strong>Valor de Imposto</strong></td><td><code>Valor_Imposto</code></td><td><code>SOH.TaxAmt</code> rateado proporcionalmente</td><td><span class="badge-new">Nova Coluna</span></td></tr>
+        <tr><td><strong>Valor de Frete</strong></td><td><code>Valor_Frete</code></td><td><code>SOH.Freight</code> rateado proporcionalmente</td><td><span class="badge-new">Nova Coluna</span></td></tr>
+        <tr><td>Valor Total</td><td><code>Valor</code></td><td><code>SOH.TotalDue</code> rateado proporcionalmente</td><td>Evoluída</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <!-- ==================== PÁGINA 3: ETAPA 2 — FILTROS DE DATA E DATASET ==================== -->
+  <div class="stage-banner page-break">
+    <h2>Etapa 2 &mdash; Criação do Dataset de Datas e Filtros Dinâmicos</h2>
+    <span>Critério 2 da Rubrica</span>
+  </div>
+
+  <div class="box">
+    <h3>2.1 Novo Dataset <code>Datas</code> e Evolução do Dataset <code>Subtitulo</code></h3>
+    <p>
+      Para suportar os filtros <strong>Data Inicial</strong> e <strong>Data Final</strong> de forma dinâmica — sem datas fixas (<em>hardcoded</em>) — foi criado o dataset dedicado <strong><code>Datas</code></strong>, que consulta o intervalo real disponível na base <code>AdventureWorks</code> (<code>01/07/2005</code> a <code>31/07/2008</code>) e define o padrão inicial nos últimos 30 dias da série para abertura ágil e imediata do relatório:
+    </p>
+    <pre class="code"><span class="cm">-- Dataset Datas (alimenta valores padrao de @DataInicial e @DataFinal)</span>
+<span class="kw">SELECT</span>
+    MIN(OrderDate)                    <span class="kw">AS</span> Data_Minima,
+    MAX(OrderDate)                    <span class="kw">AS</span> Data_Maxima,
+    DATEADD(DAY, -30, MAX(OrderDate)) <span class="kw">AS</span> Data_Padrao_Inicial
+<span class="kw">FROM</span> Sales.SalesOrderHeader;
+
+<span class="cm">-- Dataset Subtitulo evoluido (exibe dinamicamente os grupos e o periodo selecionado)</span>
+<span class="kw">WITH</span> Consulta <span class="kw">AS</span> (
+    <span class="kw">SELECT DISTINCT</span> T.[Group] <span class="kw">AS</span> Grupo
+    <span class="kw">FROM</span> Sales.SalesOrderHeader <span class="kw">AS</span> SOH
+    <span class="kw">JOIN</span> Sales.SalesTerritory   <span class="kw">AS</span> T <span class="kw">ON</span> SOH.TerritoryID = T.TerritoryID
+)
+<span class="kw">SELECT</span>
+    'Análise do(s) grupo(s): ' + STRING_AGG(Grupo, '; ') <span class="kw">WITHIN GROUP</span> (<span class="kw">ORDER BY</span> Grupo)
+    + '  |  Período: ' + CONVERT(VARCHAR(10), @DataInicial, 103)
+    + ' a ' + CONVERT(VARCHAR(10), @DataFinal, 103) <span class="kw">AS</span> subtitulo
+<span class="kw">FROM</span> Consulta
+<span class="kw">WHERE</span> Grupo <span class="kw">IN</span> (@Grupo);</pre>
+
+    <table class="info-table">
+      <thead>
+        <tr><th>Parâmetro</th><th>Prompt na UI</th><th>Tipo</th><th>Origem do Valor Padrão</th><th>Uso no Dataset <code>Pedidos</code></th></tr>
+      </thead>
+      <tbody>
+        <tr><td><code>Grupo</code></td><td>Grupo</td><td>Text (Multivalor)</td><td>Dataset <code>Grupo</code> (todos selecionados)</td><td><code>T.[Group] IN (@Grupo)</code></td></tr>
+        <tr><td><code>DataInicial</code></td><td>Data Inicial</td><td>Date/Time</td><td>Dataset <code>Datas</code> &rarr; <code>Data_Padrao_Inicial</code></td><td><code>SOH.OrderDate &gt;= @DataInicial</code></td></tr>
+        <tr><td><code>DataFinal</code></td><td>Data Final</td><td>Date/Time</td><td>Dataset <code>Datas</code> &rarr; <code>Data_Maxima</code></td><td><code>SOH.OrderDate &lt;= @DataFinal</code></td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div class="print-card">
+    <img src="../prints/02_ssrs_parametros.png" alt="Tela de Parâmetros no Portal SSRS mostrando DataFinal, DataInicial e Grupo" />
+    <div class="print-cap">
+      <strong>Print 1 &mdash; Parâmetros configurados no Servidor de Relatórios (SSRS):</strong>
+      <span><code>DataInicial</code>, <code>DataFinal</code> (Date/Time) e <code>Grupo</code> com valores padrão dinâmicos baseados em dataset.</span>
+    </div>
+  </div>
+
+  <!-- ==================== PÁGINA 4: ETAPA 3 — PROTÓTIPO IA E PALETA INFNET ==================== -->
+  <div class="stage-banner page-break">
+    <h2>Etapa 3 &mdash; Protótipo Visual com IA, Logo Oficial e Paleta da Infnet</h2>
+    <span>Critério 3 da Rubrica</span>
+  </div>
+
+  <div class="box">
+    <h3>3.1 Definição de Layout com Inteligência Artificial</h3>
+    <div class="prompt-ia">
+      <strong>Prompt utilizado na IA:</strong> <em>"Crie um protótipo de layout executivo para um relatório paginado SSRS chamado 'Pedidos de Venda' com 9 colunas (Região, Data Pedido, Cód. Pedido, Produto, Qtd. Produtos, Valor por Produto, Valor de Imposto, Valor de Frete e Valor Total) em orientação paisagem, utilizando exclusivamente a paleta de cores extraída da logo oficial do Instituto Infnet, com hierarquia visual clara, logo no cabeçalho, linha de total destacada e leitura confortável com efeito zebra."</em>
+    </div>
+    <p>
+      A partir da análise dos pixels da <strong>logo oficial do Instituto Infnet</strong> (<code>logo_infnet.png</code>, obtida do portal institucional e embutida em Base64 no elemento <code>&lt;EmbeddedImages&gt;</code> do arquivo <code>.rdl</code>), definiu-se a paleta harmônica aplicada integralmente em todos os componentes do relatório:
+    </p>
+    <div class="palette-grid">
+      <div class="swatch"><div class="swatch-box" style="background:#213664;"></div><div><strong>#213664</strong><br />Azul Marinho (Título &amp; Cabeçalho)</div></div>
+      <div class="swatch"><div class="swatch-box" style="background:#156EB7;"></div><div><strong>#156EB7</strong><br />Azul Infnet (Barra &amp; Divisor)</div></div>
+      <div class="swatch"><div class="swatch-box" style="background:#5C5C61;"></div><div><strong>#5C5C61</strong><br />Cinza Grafite (Subtítulo &amp; Rodapé)</div></div>
+      <div class="swatch"><div class="swatch-box" style="background:#D9E4F4;"></div><div><strong>#D9E4F4</strong><br />Azul Suave (Linha Total Geral)</div></div>
+      <div class="swatch"><div class="swatch-box" style="background:#F4F7FC;"></div><div><strong>#F4F7FC</strong><br />Azul Gelo (Linhas Zebra Pares)</div></div>
+      <div class="swatch"><div class="swatch-box" style="background:#202020;"></div><div><strong>#202020</strong><br />Grafite Escuro (Dados da Tabela)</div></div>
+    </div>
+  </div>
+
+  <div class="print-card">
+    <img src="../prints/03_prototipo_layout_corporativo.png" alt="Protótipo visual de layout criado com IA utilizando a logo e a paleta de cores da Infnet" />
+    <div class="print-cap">
+      <strong>Print 2 &mdash; Protótipo Visual criado com IA (Paleta Oficial da Logo do Instituto Infnet):</strong>
+      <span>Wireframe de alta fidelidade em paisagem (11&quot; &times; 8.5&quot;) que guiou a estilização do RDL.</span>
+    </div>
+  </div>
+
+  <!-- ==================== PÁGINA 5: ETAPA 4 — PUBLICAÇÃO E CACHE 30 MIN ==================== -->
+  <div class="stage-banner page-break">
+    <h2>Etapa 4 &mdash; Publicação no SSRS e Configuração de Cache (30 Minutos)</h2>
+    <span>Critério 4 da Rubrica</span>
+  </div>
+
+  <div class="print-card">
+    <img src="../prints/04_ssrs_portal_publicado.png" alt="Portal Web do SQL Server Reporting Services exibindo o relatório Pedidos de Venda - @moraescodecase publicado" />
+    <div class="print-cap">
+      <strong>Print 3 &mdash; Relatório Publicado no Servidor de Relatórios (<code>http://localhost/Reports/browse/</code>):</strong>
+      <span>Exibido em <em>Paginated Reports</em> como <strong>Pedidos de Venda - @moraescodecase</strong>.</span>
+    </div>
+  </div>
+
+  <div class="box">
+    <h3>4.1 Pré-requisito Técnico de Cache e Expiração a cada 30 Minutos</h3>
+    <p>
+      No SQL Server Reporting Services, o armazenamento em cache requer que a fonte de dados não dependa de credenciais interativas do usuário final. Seguindo o princípio do menor privilégio, foi criado o login SQL dedicado somente-leitura <code>ssrs_aw_reader</code> (membro apenas de <code>db_datareader</code> em <code>AdventureWorks</code>) e configurado como credencial armazenada no DataSource do relatório. Em seguida, o cache foi ativado com <strong>expiração automática a cada 30 minutos</strong> (<code>ExecutionType: Cache</code>, <code>Minutes: 30</code>).
+    </p>
+  </div>
+
+  <div class="print-card">
+    <img src="../prints/05_ssrs_cache_30min.png" alt="Tela Caching do SSRS configurada para armazenar cópias em cache e expirar após 30 minutos" />
+    <div class="print-cap">
+      <strong>Print 4 &mdash; Configuração de Cache no SSRS (<code>Manage &rarr; Caching</code>):</strong>
+      <span>Opção <em>Cache copies of this report</em> marcada com <em>Cache expires after <strong>30</strong> Minutes</em>.</span>
+    </div>
+  </div>
+
+  <!-- ==================== PÁGINA 6: ETAPA 5 — SEGURANÇA E RELATÓRIO NO PORTAL ==================== -->
+  <div class="stage-banner page-break">
+    <h2>Etapa 5 &mdash; Segurança (Users &rarr; Navegador) e Execução no Portal SSRS</h2>
+    <span>Critério 4 da Rubrica</span>
+  </div>
+
+  <div class="print-card">
+    <img src="../prints/06_ssrs_seguranca_users.png" alt="Tela Security do SSRS mostrando BUILTIN\Users atribuído à função Navegador" />
+    <div class="print-cap">
+      <strong>Print 5 &mdash; Segurança do Relatório (<code>Manage &rarr; Security</code>):</strong>
+      <span>Herança personalizada com <strong><code>BUILTIN\Users</code></strong> atribuído à função <strong><code>Navegador</code></strong>.</span>
+    </div>
+  </div>
+
+  <div class="print-card">
+    <img src="../prints/07_ssrs_relatorio_viewer.png" alt="Relatório Pedidos de Venda aberto e funcionando no SSRS ReportViewer com barra de parâmetros Grupo, Data Inicial e Data Final" />
+    <div class="print-cap">
+      <strong>Print 6 &mdash; Relatório Publicado em Execução no SSRS ReportViewer:</strong>
+      <span>Barra de filtros interativos (<code>Grupo</code>, <code>Data Inicial</code>, <code>Data Final</code>) e layout completo na paleta Infnet.</span>
+    </div>
+  </div>
+
+  <!-- ==================== PÁGINA 7: ETAPA 6 — RELATÓRIO PUBLICADO RENDERIZADO (PADRÃO E FILTRADO) ==================== -->
+  <div class="stage-banner page-break">
+    <h2>Etapa 6 &mdash; Relatório Publicado Renderizado em PDF/Imagem e Teste de Filtros</h2>
+    <span>Critério 4 da Rubrica &bull; Evidência Final</span>
+  </div>
+
+  <div class="print-card">
+    <img src="../prints/08_relatorio_render_ssrs_p1.png" alt="Página 1 do relatório publicado renderizado pelo SSRS com filtros padrão (Julho de 2008, todos os grupos)" />
+    <div class="print-cap">
+      <strong>Print 7 &mdash; Relatório Publicado (Renderização SSRS — Filtro Padrão: Todos os Grupos | 01/07/2008 a 31/07/2008):</strong>
+      <span>976 pedidos &bull; 2.209 itens &bull; Total Geral: $56,178.83 &bull; Logo Infnet + 9 colunas formatadas.</span>
+    </div>
+  </div>
+
+  <div class="print-card">
+    <img src="../prints/09_relatorio_filtrado_ssrs.png" alt="Página 1 do relatório publicado renderizado pelo SSRS após filtragem dinâmica para grupo Europe no 1º trimestre de 2008" />
+    <div class="print-cap">
+      <strong>Print 8 &mdash; Teste de Filtragem Dinâmica no SSRS (Grupo: <code>Europe</code> | <code>01/01/2008</code> a <code>31/03/2008</code>):</strong>
+      <span>Subtítulo, registros e totais atualizados dinamicamente (1.716 pedidos &bull; 5.415 itens &bull; Total: $3,301,278.39).</span>
+    </div>
+  </div>
+
+</body>
+</html>

@@ -1,0 +1,16 @@
+* text=auto
+*.sql text eol=crlf
+*.dtsx text eol=crlf
+*.dtproj text eol=crlf
+*.dwproj text eol=crlf
+*.sln text eol=crlf
+*.conmgr text eol=crlf
+*.md text eol=lf
+*.csv text eol=crlf
+*.pdf binary
+*.bak binary
+*.pbix binary
+*.pbit binary
+*.png binary
+*.jpg binary
+*.html linguist-documentation

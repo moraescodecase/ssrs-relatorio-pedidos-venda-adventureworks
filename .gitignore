@@ -1,0 +1,21 @@
+# Visual Studio / SSIS / SSAS / SSRS build & user files
+bin/
+obj/
+.vs/
+*.user
+*.rsuser
+*.suo
+*.cache
+UpgradeLog*.htm
+Backup/
+*.ispac
+*.asdatabase
+*.deploymentoptions
+*.deploymenttargets
+*.configsettings
+
+# OS & temporary files
+.DS_Store
+Thumbs.db
+~$*
+*.tmp
