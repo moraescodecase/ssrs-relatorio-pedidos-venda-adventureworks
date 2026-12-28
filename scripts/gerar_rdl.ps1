@@ -536,7 +536,7 @@ $detCells
                 <Paragraph>
                   <TextRuns>
                     <TextRun>
-                      <Value>Instituto Infnet • Engenharia de Dados • @moraescodecase (DR3 — TP2)</Value>
+                      <Value>Instituto Infnet • Engenharia de Dados</Value>
                       <Style>
                         <FontFamily>Segoe UI</FontFamily>
                         <FontSize>8pt</FontSize>
