@@ -54,6 +54,8 @@ def barras_v(ax, nomes, valores, rotulos, cores, folga: float = 1.18) -> None:
     limpar(ax, "y")
 
 FONTE = "Fonte: relatório exportado pelo SSRS, julho de 2008 (AdventureWorks2019, em US$)."
+# Linha "Total Geral" do relatório. As linhas do PDF já vêm arredondadas em centavos.
+TOTAL = {"produto": 50840.63, "imposto": 4067.25, "frete": 1271.06}
 REGIOES = {"Canada": "Canadá", "Northwest": "EUA (Noroeste)", "Southwest": "EUA (Sudoeste)",
            "Southeast": "EUA (Sudeste)", "Australia": "Austrália", "United Kingdom": "Reino Unido",
            "Germany": "Alemanha", "France": "França"}
@@ -75,16 +77,17 @@ def carregar() -> pd.DataFrame:
 
 
 def rateio(df: pd.DataFrame) -> None:
-    pedidos = df.groupby("pedido").agg(itens=("produto", "size"), imposto=("imposto", "sum"), frete=("frete", "sum"))
+    pedidos = df.groupby("pedido").agg(itens=("produto", "size"), produto=("produto", "sum"))
+    repeticao = (pedidos["produto"] * pedidos["itens"]).sum() / pedidos["produto"].sum()
     fig, eixos = plt.subplots(1, 2, figsize=(10, 4), layout="constrained")
     for ax, coluna in zip(eixos, ["imposto", "frete"]):
-        certo, inflado = pedidos[coluna].sum(), (pedidos[coluna] * pedidos["itens"]).sum()
+        certo, inflado = TOTAL[coluna], TOTAL[coluna] * repeticao
         barras_v(ax, ["Com rateio", "Sem rateio"], [certo, inflado],
                  [f"US$ {br(certo, 0)}", f"US$ {br(inflado, 0)}\n({br(inflado / certo)}×)"], [AZUL, VERMELHO], 1.3)
         ax.set_title(f"Total de {coluna}", loc="left", fontsize=10.5, color=TINTA)
     salvar(fig, "efeito_rateio", "Sem o rateio, imposto e frete sairiam quase três vezes maiores",
            f"{br(len(pedidos), 0)} pedidos com {br(len(df), 0)} itens. Sem rateio = valor do pedido repetido em cada item",
-           FONTE + " Soma das linhas já arredondadas.")
+           FONTE + " Imposto e frete são proporcionais ao valor dos produtos.")
 
 
 def regioes(df: pd.DataFrame) -> None:
